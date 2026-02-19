@@ -1,8 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0f1115;
+  /* ดำเทา ไม่แสบตา */
+  --foreground: #e5e7eb;
+
+  --card-bg: #ffffff;
+  --muted-text: #9ca3af;
+  --accent: #a78bfa;
+  --accent-strong: #7c3aed;
 }
 
 @theme inline {
@@ -12,15 +18,17 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
+  background: radial-gradient(circle at top,
+      #1a1b23,
+      #0f1115 65%);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* reusable card */
+.card {
+  background: var(--card-bg);
+  border-radius: 1rem;
+  border: 1px solid #e5e7eb;
 }
