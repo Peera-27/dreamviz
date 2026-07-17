@@ -1,36 +1,127 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🔮 DreamViz AI
 
-## Getting Started
+> ถอดรหัสจิตใต้สำนึกของคุณด้วย AI — แพลตฟอร์มวิเคราะห์ความฝันเพื่อสะท้อนสภาวะสุขภาพจิต
 
-First, run the development server:
+DreamViz AI เป็นเว็บแอปพลิเคชันที่ให้ผู้ใช้ "เล่าความฝัน" ผ่านการพิมพ์หรือพูด
+แล้วใช้ปัญญาประดิษฐ์ช่วยตีความเชิงจิตวิทยา พร้อมประเมินระดับความเครียด (1–10)
+และบันทึกเป็นสมุดบันทึกความฝันย้อนหลัง เพื่อให้เห็นแนวโน้มด้านอารมณ์ของตนเอง
+
+> ⚠️ เว็บไซต์นี้จัดทำขึ้นเพื่อ **การศึกษา** เป็นการประเมินเบื้องต้นเท่านั้น
+> ไม่สามารถใช้แทนการวินิจฉัยของแพทย์หรือผู้เชี่ยวชาญได้
+
+---
+
+## ✨ คุณสมบัติหลัก (Features)
+
+- 📝 **Digital Dream Diary** — บันทึกความฝันเป็นข้อมูลสุขภาพจิต
+- 🧠 **AI Psychological Interpreter** — วิเคราะห์เชิงจิตวิทยา (ไม่ใช่หมอดู)
+- 🎙️ **Voice Input** — พูดเล่าความฝันได้ด้วย Web Speech API (รองรับภาษาไทย)
+- 📊 **Stress Level Tracking** — ประเมินระดับความเครียด 1–10 พร้อม Dashboard ค่าเฉลี่ย
+- 📚 **ประวัติย้อนหลัง** — เก็บบันทึกไว้ในเครื่อง (localStorage) ไม่ต้องล็อกอิน
+- 🔍 **Abstract to Concrete** — แปลงความรู้สึกนามธรรมให้เข้าใจได้ง่าย
+
+---
+
+## 🛠️ เทคโนโลยีที่ใช้ (Tech Stack)
+
+| ส่วน | เทคโนโลยี |
+| --- | --- |
+| Framework | [Next.js 16](https://nextjs.org) (App Router) |
+| UI | React 19, Tailwind CSS 4 |
+| ภาษา | TypeScript |
+| Voice | Web Speech API (`webkitSpeechRecognition`) |
+| AI Backend | [n8n](https://n8n.io) Webhook (เชื่อมต่อกับโมเดล AI) |
+| Font | Geist / Geist Mono |
+
+---
+
+## 🏗️ โครงสร้างโปรเจกต์
+
+```
+app/
+├── page.tsx            # หน้าแรก (Landing)
+├── analyze/page.tsx    # หน้าวิเคราะห์ความฝัน + ไมโครโฟน + ประวัติ
+├── about/page.tsx      # เกี่ยวกับโครงการ
+├── contact/page.tsx    # ข้อมูลผู้จัดทำ
+├── api/analyze/route.ts# API ส่งข้อความไปยัง n8n แล้วรับผลวิเคราะห์กลับมา
+└── layout.tsx          # Navbar + โครงหน้าเว็บ
+```
+
+---
+
+## ⚙️ การทำงานของระบบ (How it works)
+
+```
+ผู้ใช้พิมพ์/พูดความฝัน
+        │
+        ▼
+  หน้า /analyze  ──►  POST /api/analyze  ──►  n8n Webhook  ──►  AI วิเคราะห์
+        ▲                                                          │
+        └──────────  { insight, stressLevel }  ◄──────────────────┘
+```
+
+1. ผู้ใช้กรอกความฝันในหน้า `/analyze` (พิมพ์เอง หรือกดไมค์เพื่อพูด)
+2. ระบบส่งข้อความไปยัง API `POST /api/analyze`
+3. API ส่งต่อไปยัง **n8n Webhook** เพื่อประมวลผลด้วย AI
+4. รับผลลัพธ์กลับมาเป็น `insight` (คำตีความ) และ `stressLevel` (1–10)
+5. ผู้ใช้สามารถ "บันทึกลงสมุดบันทึก" ซึ่งเก็บไว้ใน `localStorage` ของเบราว์เซอร์
+
+---
+
+## 🚀 เริ่มต้นใช้งาน (Getting Started)
+
+### 1. ติดตั้ง dependencies
+
+```bash
+npm install
+```
+
+### 2. ตั้งค่า Environment Variables
+
+สร้างไฟล์ `.env.local` ที่ root ของโปรเจกต์ แล้วกำหนดค่า Webhook ของ n8n:
+
+```env
+N8N_WEBHOOK_URL=https://your-n8n-instance/webhook/xxxxxxxx
+```
+
+> Webhook นี้ควรรับ JSON `{ "dreamText": "..." }` และตอบกลับเป็น
+> `{ "insight": "...", "stressLevel": 5 }`
+
+### 3. รัน development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+เปิด [http://localhost:3000](http://localhost:3000) ในเบราว์เซอร์เพื่อดูผลลัพธ์
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> 💡 ฟีเจอร์ไมโครโฟนใช้ Web Speech API ซึ่งรองรับดีที่สุดบน **Google Chrome**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## 📦 คำสั่งที่ใช้บ่อย (Scripts)
 
-To learn more about Next.js, take a look at the following resources:
+| คำสั่ง | คำอธิบาย |
+| --- | --- |
+| `npm run dev` | รันโหมดพัฒนา |
+| `npm run build` | Build สำหรับ production |
+| `npm run start` | รันเวอร์ชัน production |
+| `npm run lint` | ตรวจสอบโค้ดด้วย ESLint |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
+## 👥 ผู้จัดทำ (Contributors)
 
-## Deploy on Vercel
+โครงการนี้จัดทำขึ้นเพื่อเป็นส่วนหนึ่งของรายวิชา **การใช้เทคโนโลยีดิจิทัลในชีวิตประจำวัน**
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| ชื่อ | รหัสนักศึกษา | Email |
+| --- | --- | --- |
+| นายธนวัฒน์ น้อยหัวหาด | 66162110045-4 | thanawant2213@gmail.com |
+| นายพีรภัทร์ ชมภูศรี | 66162110163-8 | peezxx@gmail.com |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## 📄 หมายเหตุ
+
+เว็บไซต์นี้จัดทำขึ้นเพื่อการศึกษาเท่านั้น ไม่ใช่ระบบทางการแพทย์
+ผลการวิเคราะห์เป็นเพียงการประเมินเบื้องต้น ควรใช้ร่วมกับวิจารณญาณของผู้ใช้
