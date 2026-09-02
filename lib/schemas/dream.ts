@@ -130,12 +130,26 @@ export const LegacyDreamEntryV1Schema = z.object({
   stressLevel: z.coerce.number(),
 });
 
+/**
+ * ขอบเขตความยาวของข้อความความฝัน
+ * export ออกไปเพื่อให้ตัวนับตัวอักษรบนหน้าเว็บใช้ค่าเดียวกับที่ API ตรวจจริง
+ * ไม่งั้นปุ่มจะยอมให้กดแล้วค่อยไปโดนปฏิเสธที่เซิร์ฟเวอร์ ซึ่งผู้ใช้งงกว่า
+ */
+export const DREAM_TEXT_MIN = 10;
+export const DREAM_TEXT_MAX = 4000;
+
 export const AnalyzeRequestSchema = z.object({
   dreamText: z
     .string()
     .trim()
-    .min(10, "เล่าความฝันเพิ่มอีกนิดนะ อย่างน้อย 10 ตัวอักษร")
-    .max(4000, "ความฝันยาวเกินไป (จำกัด 4,000 ตัวอักษร)"),
+    .min(
+      DREAM_TEXT_MIN,
+      `เล่าความฝันเพิ่มอีกนิดนะ อย่างน้อย ${DREAM_TEXT_MIN} ตัวอักษร`,
+    )
+    .max(
+      DREAM_TEXT_MAX,
+      `ความฝันยาวเกินไป (จำกัด ${DREAM_TEXT_MAX.toLocaleString("en-US")} ตัวอักษร)`,
+    ),
 });
 
 export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;

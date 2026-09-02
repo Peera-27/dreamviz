@@ -1,32 +1,449 @@
 @import "tailwindcss";
 
-:root {
-  --background: #0f1115;
-  /* ดำเทา ไม่แสบตา */
-  --foreground: #e5e7eb;
+/**
+ * Design tokens ของ DreamViz — ทุกสีในเว็บต้องมาจากที่นี่ที่เดียว
+ * ห้าม hardcode สีลงในคอมโพเนนต์ ไม่อย่างนั้นการปรับธีมจะต้องไล่แก้ทุกไฟล์
+ *
+ * คอนเซ็ปต์: Cosmic / Aurora — ท้องฟ้ากลางคืนที่มีแสงเหนือพาดผ่าน
+ * ค่าใน :root คือธีมมืด (ค่าเริ่มต้น) ส่วนธีมสว่างคือ "ฟ้าใกล้รุ่ง"
+ * ประกาศทับไว้ที่ :root[data-theme="light"] ที่เดียวข้างล่าง
+ */
+@theme {
+  /* พื้นหลังและพื้นผิว ไล่จากชั้นลึกสุดขึ้นมาหาชั้นที่ลอยสูงสุด */
+  --color-void: #03040c;
+  --color-canvas: #070919;
+  --color-surface: #101427;
+  --color-surface-raised: #171c33;
 
-  --card-bg: #ffffff;
-  --muted-text: #9ca3af;
-  --accent: #a78bfa;
-  --accent-strong: #7c3aed;
+  /**
+   * พื้นผิวกระจก ใช้คู่กับ backdrop-blur เท่านั้น ถ้าไม่เบลอจะดูขุ่นเฉยๆ
+   *
+   * ในธีมมืดต้องเป็นสี "เข้ม" ที่โปร่งแสงนิดเดียว ไม่ใช่ฟิล์มขาวจางๆ
+   * เพราะฟิล์มขาววางบนแสงเหนือที่กำลังเคลื่อน = พื้นการ์ดสว่างขึ้นตามก้อนสีที่ผ่านหลัง
+   * ตัวหนังสือสีอ่อนก็จะจมหายเป็นช่วงๆ contrast ไม่นิ่งทั้งที่ค่าสีตัวอักษรไม่เปลี่ยน
+   * พื้นเข้มทึบ 88% ทำให้พื้นหลังการ์ดคงที่เสมอ ส่วนแสงเหนือยังเห็นได้รอบๆ การ์ดตามเดิม
+   */
+  --color-glass: oklch(23% 0.03 278 / 88%);
+  --color-glass-strong: oklch(27% 0.035 278 / 94%);
+  --color-glass-line: oklch(100% 0 0 / 14%);
+  --color-glass-line-strong: oklch(100% 0 0 / 26%);
+
+  /* เส้นขอบทึบ สำหรับที่ที่เบลอไม่ได้ */
+  --color-line: #232842;
+  --color-line-strong: #39406a;
+
+  /**
+   * ตัวอักษร ไล่จากเด่นสุดไปจางสุด — มีแค่สามระดับโดยตั้งใจ
+   * ระดับที่สี่ที่จางกว่านี้จะอ่านไม่ออกบนพื้นที่มีแสงเหนืออยู่ข้างหลัง
+   *
+   * ค่าเทียบกับพื้นการ์ด (glass) ได้ประมาณ ink 15:1, ink-muted 9.7:1, ink-subtle 6.3:1
+   * เผื่อไว้เกินเกณฑ์ 4.5:1 พอสมควร เพราะแสงเหนือที่ลอดขึ้นมา 12% ยังกินไปได้อีกนิด
+   */
+  --color-ink: #eceefc;
+  --color-ink-muted: #bcc2e0;
+  --color-ink-subtle: #949ac0;
+
+  /* สีหลักของแบรนด์ */
+  --color-accent: #8b5cf6;
+  --color-accent-strong: #7c3aed;
+  --color-accent-soft: #c4b5fd;
+  --color-accent-ink: #ffffff;
+
+  /* สีคู่ของแสงเหนือ ใช้กับ gradient และกราฟเท่านั้น ไม่ใช่สีสถานะ */
+  --color-aurora-1: #7c3aed;
+  --color-aurora-2: #22d3ee;
+  --color-aurora-3: #e879f9;
+
+  /* สีสื่อระดับความเครียด ใช้คู่กับ lib/dream/stress.ts เท่านั้น */
+  --color-calm: #34d399;
+  --color-caution: #fbbf24;
+  --color-alert: #fb7185;
+
+  --radius-card: 1.5rem;
+
+  /* เงาของการ์ดกระจก แยกเป็น token เพราะธีมสว่างต้องใช้เงาคนละแบบ */
+  --shadow-glass:
+    0 1px 0 0 oklch(100% 0 0 / 8%) inset, 0 24px 60px -24px oklch(0% 0 0 / 70%);
+  --shadow-lift:
+    0 1px 0 0 oklch(100% 0 0 / 12%) inset, 0 32px 70px -28px oklch(0% 0 0 / 80%);
+
+  /**
+   * ความสว่างของแสงเหนือและดาว ธีมสว่างจะหรี่ลงมาก
+   * หรี่ลงจาก 0.5 เพราะแสงเหนือที่จ้าเกินไปแย่งสายตาไปจากตัวหนังสือ
+   * และยังลอดผ่านการ์ดขึ้นมากวน contrast ด้วย — มันควรเป็นบรรยากาศ ไม่ใช่ตัวเอก
+   */
+  --aurora-opacity: 0.32;
+  --star-opacity: 0.6;
+
+  --animate-shimmer: shimmer 1.8s ease-in-out infinite;
 }
 
+/* ฟอนต์มาจาก next/font ใน layout.tsx จึงต้องเป็น inline เพื่อให้ var() ถูกคลี่ตอนใช้งาน */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-thai), system-ui, sans-serif;
 }
 
-body {
-  background: radial-gradient(circle at top, #1a1b23, #0f1115 65%);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+/**
+ * ธีมถูกเลือกด้วย data-theme บน <html> เสมอ (สคริปต์ใน layout.tsx ตั้งให้ก่อนวาด)
+ * จึงผูก dark: กับ attribute แทน prefers-color-scheme
+ * ไม่งั้นผู้ใช้ที่กดสลับเป็นมืดทั้งที่เครื่องตั้งสว่างจะได้ dark: ที่ไม่ทำงาน
+ */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ธีมสว่าง — ฟ้าใกล้รุ่ง ไม่ใช่กระดาษขาว จึงยังอมม่วงอ่อนๆ อยู่ */
+:root[data-theme="light"] {
+  --color-void: #eae7f8;
+  --color-canvas: #f6f5fd;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f2f0fb;
+
+  /* ธีมสว่างใช้พื้นขาวเกือบทึบด้วยเหตุผลเดียวกับธีมมืด — พื้นการ์ดต้องนิ่ง */
+  --color-glass: oklch(100% 0 0 / 88%);
+  --color-glass-strong: oklch(100% 0 0 / 96%);
+  --color-glass-line: oklch(28% 0.06 285 / 14%);
+  --color-glass-line-strong: oklch(28% 0.06 285 / 26%);
+
+  --color-line: #e0dcf2;
+  --color-line-strong: #c3bce4;
+
+  --color-ink: #171334;
+  --color-ink-muted: #4a4668;
+  --color-ink-subtle: #5d5a7d;
+
+  --color-accent: #7c3aed;
+  --color-accent-strong: #6d28d9;
+  /* บนพื้นสว่าง accent-soft ต้องเข้มขึ้น ไม่ใช่ม่วงอ่อนแบบธีมมืด ไม่งั้นอ่านไม่ออก */
+  --color-accent-soft: #6d28d9;
+
+  /**
+   * สีแสงเหนือคู่นี้ไม่ได้ใช้แค่กับก้อนสีพื้นหลัง แต่ไปโผล่ใน text-aurora ด้วย
+   * เฉดสว่างแบบธีมมืด (#22d3ee / #e879f9) บนพื้นขาวจะเหลือ contrast ราว 2:1 อ่านไม่ออก
+   * จึงต้องลงมาที่ช่วง 700 ทั้งคู่
+   */
+  --color-aurora-2: #0e7490;
+  --color-aurora-3: #a21caf;
+
+  /* สถานะต้องเข้มขึ้นบนพื้นสว่างเช่นกัน เพื่อให้ผ่านเกณฑ์ contrast */
+  --color-calm: #047857;
+  --color-caution: #a16207;
+  --color-alert: #be123c;
+
+  --shadow-glass:
+    0 1px 0 0 oklch(100% 0 0 / 90%) inset,
+    0 20px 45px -25px oklch(28% 0.06 285 / 35%);
+  --shadow-lift:
+    0 1px 0 0 oklch(100% 0 0 / 100%) inset,
+    0 28px 55px -25px oklch(28% 0.06 285 / 45%);
+
+  --aurora-opacity: 0.2;
+  --star-opacity: 0;
 }
 
-/* reusable card */
-.card {
-  background: var(--card-bg);
-  border-radius: 1rem;
-  border: 1px solid #e5e7eb;
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* ชั้นแสงเหนือกินพื้นที่เกินขอบจอ ต้องกันไม่ให้มันดันแถบเลื่อนแนวนอนขึ้นมา */
+    overflow-x: hidden;
+
+    /**
+     * ภาษาไทยมีสระบน สระล่าง และวรรณยุกต์ซ้อนกันได้ถึงสามชั้น
+     * ใช้ระยะบรรทัดแบบละติน (1.5) แล้ววรรณยุกต์ของบรรทัดบนจะเกือบชนสระล่างของบรรทัดล่าง
+     * 1.8 คือค่าที่อ่านต่อเนื่องได้สบายโดยยังไม่ทำให้ย่อหน้าดูขาดเป็นเส้นๆ
+     */
+    line-height: 1.8;
+  }
+
+  /**
+   * กันบรรทัดสุดท้ายเหลือคำเดียวโดดๆ ซึ่งทำให้ย่อหน้าดูขาด
+   * เบราว์เซอร์ที่ยังไม่รองรับจะข้ามไปเฉยๆ ไม่พัง
+   */
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    line-height: 1.4;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+    color: var(--color-ink);
+  }
+
+  /* วงแหวนโฟกัสเส้นเดียวใช้ทั้งเว็บ เพื่อให้คนที่ใช้คีย์บอร์ดไม่หลงว่าอยู่ตรงไหน */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    border-radius: 0.75rem;
+  }
+}
+
+/* ---------- ชั้นบรรยากาศ ---------- */
+
+/**
+ * แสงเหนือ: ก้อนสีเบลอที่ลอยช้าๆ อยู่หลังทุกอย่าง
+ * คีย์เฟรมขยับด้วย transform อย่างเดียว เพื่อให้เบราว์เซอร์คอมโพสิตบน GPU
+ * ถ้าไปขยับ top/left จะเกิด reflow ทั้งหน้าทุกเฟรม
+ */
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(6%, -4%, 0) scale(1.14);
+  }
+  66% {
+    transform: translate3d(-5%, 5%, 0) scale(0.92);
+  }
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+/* วงแหวนกระเพื่อมรอบปุ่มไมค์ตอนกำลังอัดเสียง */
+@keyframes halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-alert) 50%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+/**
+ * ตัวก้อนสีเอง ไม่ได้กำหนดตำแหน่ง — ตัวครอบเป็นคนวางตำแหน่งและทำ parallax
+ *
+ * ต้องแยกสองชั้นเพราะ CSS animation ชนะ inline style เสมอในพร็อพเพอร์ตี้ที่มันเล่นอยู่
+ * ถ้าเอา parallax (ซึ่งเขียน transform เป็น inline style) มาไว้บน element เดียวกับ
+ * aurora-drift ที่ก็เล่น transform อยู่ parallax จะไม่มีผลเลย
+ * แยกชั้นแล้ว transform ของทั้งสองจะทบกันตามลำดับชั้นแทนที่จะแย่งกัน
+ */
+@utility aurora-blob {
+  border-radius: 50%;
+  animation: aurora-drift 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+/**
+ * ดาว: สร้างจาก radial-gradient ล้วน ไม่มีไฟล์ภาพและไม่เพิ่ม DOM node
+ * ธีมสว่างตั้ง --star-opacity เป็น 0 ชั้นนี้จึงหายไปเองโดยไม่ต้องมีเงื่อนไขใน JS
+ */
+@utility starfield {
+  opacity: var(--star-opacity);
+  background-image:
+    radial-gradient(1.4px 1.4px at 12% 18%, oklch(100% 0 0 / 90%), transparent),
+    radial-gradient(1px 1px at 78% 12%, oklch(100% 0 0 / 70%), transparent),
+    radial-gradient(1.6px 1.6px at 34% 62%, oklch(100% 0 0 / 80%), transparent),
+    radial-gradient(1px 1px at 62% 44%, oklch(100% 0 0 / 60%), transparent),
+    radial-gradient(1.2px 1.2px at 88% 74%, oklch(100% 0 0 / 75%), transparent),
+    radial-gradient(1px 1px at 22% 88%, oklch(100% 0 0 / 55%), transparent),
+    radial-gradient(1.3px 1.3px at 52% 26%, oklch(100% 0 0 / 65%), transparent),
+    radial-gradient(1px 1px at 5% 52%, oklch(100% 0 0 / 50%), transparent);
+  background-size: 380px 380px;
+  animation: var(--animate-shimmer);
+}
+
+@utility recording-halo {
+  animation: halo 1.6s ease-out infinite;
+}
+
+/* แสงกวาดผ่านโครงที่กำลังโหลด สื่อว่า "เนื้อหาจะมาเป็นรูปนี้" ไม่ใช่แค่กะพริบเฉยๆ */
+@keyframes skeleton-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-glass-line);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklab, var(--color-accent-soft) 22%, transparent),
+      transparent
+    );
+    animation: skeleton-sweep 1.6s ease-in-out infinite;
+  }
+}
+
+/* คลื่นเสียงตอนอัดไมค์ แต่ละแท่งหน่วงต่างกันเพื่อให้ดูเหมือนเสียงจริง */
+@keyframes voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@utility voice-bar {
+  transform-origin: center;
+  animation: voice-bar 0.9s ease-in-out infinite;
+}
+
+/* ประกายวิ่งผ่านปุ่มหลัก เรียกความสนใจไปที่ปุ่มที่อยากให้กดมากที่สุดในหน้า */
+@keyframes button-sheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 45%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(100% 0 0 / 28%),
+      transparent
+    );
+    animation: button-sheen 3.4s ease-in-out infinite;
+    /* หน่วงยาวๆ ให้เห็นเป็นครั้งคราว ไม่ใช่วิ่งรัวจนกลายเป็นสิ่งรบกวน */
+    animation-delay: 1.2s;
+    pointer-events: none;
+  }
+}
+
+/* ---------- พื้นผิว ---------- */
+
+@utility glass {
+  background: var(--color-glass);
+  border: 1px solid var(--color-glass-line);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+@utility glass-strong {
+  background: var(--color-glass-strong);
+  border: 1px solid var(--color-glass-line-strong);
+  box-shadow: var(--shadow-lift);
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+}
+
+/**
+ * โทนเน้น ต้องเป็น utility ของตัวเองแบบครบชุด ห้ามเขียนเป็น "glass + bg-accent/8"
+ *
+ * เหตุผล: .glass ตั้งค่าด้วย shorthand background/border และ Tailwind เรียง
+ * utility ที่เราประกาศเองไว้ "หลัง" คลาสสีสำเร็จรูป โดยที่ specificity เท่ากัน
+ * เอา .glass ไปต่อกับ .bg-accent/8 เมื่อไหร่ .glass จึงชนะและสีเน้นหายเงียบๆ
+ * แยกเป็นคลาสเดียวจบแบบนี้ ปัญหาลำดับจึงไม่มีทางเกิด
+ */
+@utility glass-accent {
+  background: color-mix(in oklab, var(--color-accent) 8%, var(--color-glass));
+  border: 1px solid color-mix(in oklab, var(--color-accent) 35%, transparent);
+  box-shadow: var(--shadow-glass);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+@utility text-aurora {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-aurora-2),
+    var(--color-accent-soft) 48%,
+    var(--color-aurora-3)
+  );
+  background-clip: text;
+  color: transparent;
+}
+
+@utility custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+    border-radius: 999px;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: var(--color-ink-subtle);
+  }
+}
+
+/**
+ * การเปลี่ยนธีมใช้ View Transition ทำให้สีทั้งหน้าค่อยๆ ไล่แทนที่จะสลับกระตุก
+ * เบราว์เซอร์ที่ยังไม่รองรับจะสลับทันทีแบบเดิม ไม่ต้องมีโค้ดสำรอง
+ *
+ * ต้องปิด animation เริ่มต้นของ ::view-transition-group ทิ้ง
+ * ไม่งั้นมันจะพยายามขยับตำแหน่ง element ทั้งหน้าซึ่งไม่ได้ย้ายไปไหนเลย
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  mix-blend-mode: normal;
+}
+
+/* เคารพผู้ใช้ที่ตั้งค่าให้ลดการเคลื่อนไหว — framer-motion อ่านค่านี้เองผ่าน useReducedMotion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /**
+   * pseudo-element ของ View Transition ไม่ถูกเลือกด้วย * ข้างบน
+   * ต้องสั่งปิดแยกอีกที ไม่งั้นคนที่ขอลดการเคลื่อนไหวยังเจอภาพไล่สีอยู่ดี
+   */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
 }

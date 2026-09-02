@@ -1,40 +1,97 @@
+import type { Metadata } from "next";
+import { Card } from "@/components/ui/card";
+import { Reveal } from "@/components/ui/reveal";
+
+export const metadata: Metadata = {
+  title: "ผู้จัดทำ",
+  description: "ข้อมูลผู้จัดทำโครงการ DreamViz AI",
+};
+
+const AUTHORS = [
+  {
+    name: "นายธนวัฒน์ น้อยหัวหาด",
+    studentId: "66162110045-4",
+    email: "thanawant2213@gmail.com",
+  },
+  {
+    name: "นายพีรภัทร์ ชมภูศรี",
+    studentId: "66162110163-8",
+    email: "peezxx@gmail.com",
+  },
+];
+
+/** ตัวอักษรแรกของชื่อจริง ใช้แทนรูปโปรไฟล์ที่ไม่มี */
+function initial(fullName: string): string {
+  // ชื่อไทยขึ้นต้นด้วยคำนำหน้า ("นาย") ซึ่งซ้ำกันทุกคนจนแยกไม่ออก จึงข้ามไปเอาคำถัดไป
+  const parts = fullName.trim().split(/\s+/);
+  const given = parts.length > 1 ? parts[1] : parts[0];
+  return given.slice(0, 1);
+}
+
 export default function ContactPage() {
   return (
-    <main className="min-h-screen bg-gradient-to-b from-[#0b1020] via-[#070b17] to-[#020617] px-6 py-24">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="mb-4 text-4xl font-bold text-violet-400">Contact</h1>
-        <p className="mb-12 text-slate-400">
-          ข้อมูลผู้จัดทำโครงการ DreamViz AI (เพื่อการศึกษา)
+    <main className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
+      <header className="text-center">
+        <p className="text-ink-subtle text-sm font-semibold tracking-[0.2em] uppercase">
+          Team
         </p>
-
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl bg-white/95 p-6 shadow-md">
-            <h2 className="text-xl font-semibold text-slate-800">
-              นายธนวัฒน์ น้อยหัวหาด
-            </h2>
-            <p className="mt-2 text-slate-500">
-              รหัสนักศึกษา: <span className="font-medium">66162110045-4</span>
-            </p>
-            <p className="mt-1 text-slate-500">
-              Email: thanawant2213@gmail.com
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-white/95 p-6 shadow-md">
-            <h2 className="text-xl font-semibold text-slate-800">
-              นายพีรภัทร์ ชมภูศรี
-            </h2>
-            <p className="mt-2 text-slate-500">
-              รหัสนักศึกษา: <span className="font-medium">66162110163-8</span>
-            </p>
-            <p className="mt-1 text-slate-500">Email: peezxx@gmail.com</p>
-          </div>
-        </div>
-
-        <p className="mt-16 text-sm text-slate-500">
-          * เว็บไซต์นี้จัดทำขึ้นเพื่อการศึกษา ไม่ใช่ระบบทางการแพทย์
+        <h1 className="text-ink mt-3 text-3xl font-bold sm:text-4xl">
+          ผู้<span className="text-aurora">จัดทำ</span>
+        </h1>
+        <p className="text-ink-muted mt-4">
+          โครงการ DreamViz AI · จัดทำเพื่อการศึกษา
         </p>
+      </header>
+
+      <div className="mt-14 grid gap-5 md:grid-cols-2">
+        {AUTHORS.map((author, index) => (
+          <Reveal key={author.studentId} delay={index * 0.1}>
+            <Card interactive className="h-full text-center">
+              <div
+                aria-hidden
+                className="from-aurora-1 via-accent to-aurora-3 text-accent-ink mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br text-2xl font-bold shadow-lg"
+              >
+                {initial(author.name)}
+              </div>
+
+              <h2 className="text-ink mt-5 text-lg font-semibold">
+                {author.name}
+              </h2>
+
+              <dl className="mt-5 space-y-3 text-sm">
+                <div>
+                  <dt className="text-ink-subtle text-sm">รหัสนักศึกษา</dt>
+                  <dd className="text-ink-muted mt-1 font-medium tabular-nums">
+                    {author.studentId}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-ink-subtle text-sm">อีเมล</dt>
+                  <dd className="mt-1">
+                    <a
+                      href={`mailto:${author.email}`}
+                      className="text-accent-soft hover:text-ink break-all underline underline-offset-4 transition-colors"
+                    >
+                      {author.email}
+                    </a>
+                  </dd>
+                </div>
+              </dl>
+            </Card>
+          </Reveal>
+        ))}
       </div>
+
+      <Reveal delay={0.2}>
+        <Card className="mt-8 text-center">
+          <p className="text-ink-muted text-sm leading-relaxed">
+            รายวิชาการใช้เทคโนโลยีดิจิทัลในชีวิตประจำวัน
+          </p>
+          <p className="text-ink-subtle mt-2 text-sm leading-relaxed">
+            เว็บไซต์นี้เป็นงานประกอบการเรียน ไม่ได้ให้บริการทางการแพทย์
+          </p>
+        </Card>
+      </Reveal>
     </main>
   );
 }
