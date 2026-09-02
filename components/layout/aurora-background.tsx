@@ -26,6 +26,13 @@ export function AuroraBackground() {
   const y2 = useTransform(scrollY, [0, 1400], [0, 320]);
   const y3 = useTransform(scrollY, [0, 1400], [0, -140]);
 
+  /**
+   * ก้อนที่ "ใกล้ตา" ต้องโตขึ้นเวลาเลื่อนเข้าหา ไม่ใช่แค่เลื่อนตำแหน่ง
+   * นี่คือสิ่งที่แยก parallax ธรรมดาออกจากความรู้สึกว่ามีระยะจริง —
+   * ของที่อยู่ไกลเลื่อนอย่างเดียวก็พอ แต่ของใกล้ต้องเปลี่ยนขนาดด้วย
+   */
+  const scale2 = useTransform(scrollY, [0, 1400], [1, 1.22]);
+
   return (
     <div
       aria-hidden
@@ -47,7 +54,7 @@ export function AuroraBackground() {
         </motion.div>
 
         <motion.div
-          style={reduced ? undefined : { y: y2 }}
+          style={reduced ? undefined : { y: y2, scale: scale2 }}
           className="absolute top-[15%] right-0 h-[45vh] w-[45vw]"
         >
           <div
@@ -68,6 +75,12 @@ export function AuroraBackground() {
       </div>
 
       <div className="starfield absolute inset-0" />
+
+      {/**
+       * ฟิล์มเกรนทับทั้งหน้า — ตัวชี้ขาดว่าภาพดู "เรนเดอร์" หรือดู "CSS gradient"
+       * ไล่เฉดล้วนๆ จะเรียบเกินจริงเสมอ พอมีกรวดบางๆ ทับ ตาจะอ่านว่าเป็นวัตถุที่มีผิว
+       */}
+      <div className="grain" />
     </div>
   );
 }

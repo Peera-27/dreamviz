@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DreamViz Depth Study</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap"
+    />
+
+    <style>
+      /* ============================================================
+     DreamViz Depth Study
+     โทนสีและฟอนต์ยกมาจากโปรเจกต์จริง (globals.css + Plex Thai)
+     เพื่อให้เทียบได้ว่า "แบบ Dribbble" กับของที่มีอยู่ห่างกันแค่ไหน
+     ============================================================ */
+
+      :root {
+        --void: #03040c;
+        --canvas: #070919;
+        --surface: #101427;
+        --ink: #eceefc;
+        --ink-muted: #bcc2e0;
+        --ink-subtle: #7e85ab;
+        --accent: #8b5cf6;
+        --aurora-1: #7c3aed;
+        --aurora-2: #22d3ee;
+        --aurora-3: #e879f9;
+        --line: #1d2240;
+
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+        --thai: "IBM Plex Sans Thai", system-ui, sans-serif;
+
+        /* ตัวแปรที่ JS เขียนตอนขยับเมาส์ — ไม่มี re-render ของ React เกี่ยวข้องเลย */
+        --rx: 0deg;
+        --ry: 0deg;
+        --mx: 50%;
+        --my: 45%;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--thai);
+        line-height: 1.8;
+        overflow-x: hidden;
+      }
+
+      /* ---------- ชั้นบรรยากาศที่อยู่หลังทุกอย่าง ---------- */
+
+      .sky {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(120% 80% at 50% -10%, #120b2e 0%, transparent 60%),
+          radial-gradient(
+            90% 60% at 85% 20%,
+            rgba(34, 211, 238, 0.16),
+            transparent 65%
+          ),
+          radial-gradient(
+            80% 70% at 10% 60%,
+            rgba(232, 121, 249, 0.13),
+            transparent 70%
+          ),
+          linear-gradient(180deg, var(--void), var(--canvas) 55%);
+      }
+
+      /* เกรน: ตัวชี้ขาดว่าภาพดู "เรนเดอร์" หรือดู "CSS gradient"
+     ไล่เฉดล้วนๆ จะเรียบเกินจริงเสมอ ฟิล์มกรวดบางๆ ทับไว้แล้วตาจะอ่านว่าเป็นวัตถุ */
+      .grain {
+        position: fixed;
+        inset: -50%;
+        z-index: 60;
+        pointer-events: none;
+        opacity: 0.4;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/></svg>");
+        animation: grain-shift 6s steps(4) infinite;
+      }
+
+      @keyframes grain-shift {
+        0% {
+          transform: translate3d(0, 0, 0);
+        }
+        25% {
+          transform: translate3d(-2%, 1%, 0);
+        }
+        50% {
+          transform: translate3d(1%, -2%, 0);
+        }
+        75% {
+          transform: translate3d(-1%, -1%, 0);
+        }
+        100% {
+          transform: translate3d(0, 0, 0);
+        }
+      }
+
+      /* ---------- HUD: ป้ายเล็กๆ ตามมุมจอ ---------- */
+
+      /* ผูกกับเวทีไม่ใช่กับจอ — ป้าย HUD เป็นส่วนหนึ่งของฉากแรก
+     ไม่ใช่ของที่ลอยทับเนื้อหาตอนเลื่อนลงไปอ่าน */
+      .hud {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        pointer-events: none;
+        font-family: var(--mono);
+        font-size: 0.6875rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-subtle);
+      }
+
+      .hud span {
+        position: absolute;
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+      }
+
+      .hud b {
+        font-weight: 500;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .hud .tl {
+        top: 2rem;
+        left: 0.25rem;
+      }
+      .hud .tr {
+        top: 2rem;
+        right: 0.25rem;
+      }
+      .hud .bl {
+        bottom: 2rem;
+        left: 0.25rem;
+      }
+      .hud .br {
+        bottom: 2rem;
+        right: 0.25rem;
+      }
+
+      .tick {
+        width: 2rem;
+        height: 1px;
+        background: linear-gradient(90deg, var(--aurora-2), transparent);
+      }
+
+      @media (max-width: 760px) {
+        .hud .bl,
+        .hud .br {
+          display: none;
+        }
+      }
+
+      /* ---------- เวที 3D ---------- */
+
+      .stage {
+        position: relative;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        padding: 8rem 1.5rem 6rem;
+        perspective: 1400px;
+      }
+
+      .scene {
+        position: relative;
+        width: min(100%, 62rem);
+        display: grid;
+        place-items: center;
+        transform-style: preserve-3d;
+        transform: rotateX(var(--rx)) rotateY(var(--ry));
+        transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* วงโคจร: ellipse เอียงเกือบราบ หมุนสวนทางกันคนละความเร็ว
+     นี่คือลายเซ็นของงานสาย Zajno — มันบอกว่า "มีระนาบอยู่ในอวกาศนี้" */
+      .orbit {
+        position: absolute;
+        border-radius: 50%;
+        border: 1px solid rgba(196, 181, 253, 0.22);
+        pointer-events: none;
+      }
+
+      .orbit::after {
+        content: "";
+        position: absolute;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--aurora-2);
+        box-shadow: 0 0 12px 2px var(--aurora-2);
+        top: -3px;
+        left: 50%;
+      }
+
+      .orbit-far {
+        width: min(46rem, 92vw);
+        aspect-ratio: 1;
+        transform: translateZ(-300px) rotateX(74deg);
+        animation: spin 38s linear infinite;
+        border-color: rgba(34, 211, 238, 0.16);
+      }
+
+      .orbit-mid {
+        width: min(32rem, 72vw);
+        aspect-ratio: 1;
+        transform: translateZ(-180px) rotateX(70deg);
+        animation: spin 24s linear infinite reverse;
+      }
+
+      .orbit-mid::after {
+        background: var(--aurora-3);
+        box-shadow: 0 0 12px 2px var(--aurora-3);
+      }
+
+      /* วงหน้า: ผ่าน "หน้า" ตัวหนังสือ — นี่คือ occlusion ที่ทำให้ฉากเป็นพื้นที่จริง
+     ถ้าทุกอย่างอยู่หลังตัวอักษรหมด สมองจะอ่านว่าเป็นวอลเปเปอร์ ไม่ใช่ความลึก */
+      .orbit-front {
+        width: min(38rem, 84vw);
+        aspect-ratio: 1;
+        transform: translateZ(150px) rotateX(78deg);
+        animation: spin 30s linear infinite;
+        border-color: rgba(232, 121, 249, 0.3);
+        z-index: 30;
+      }
+
+      @keyframes spin {
+        to {
+          transform: var(--spin-base) rotate(360deg);
+        }
+      }
+
+      .orbit-far {
+        --spin-base: translateZ(-300px) rotateX(74deg);
+      }
+      .orbit-mid {
+        --spin-base: translateZ(-180px) rotateX(70deg);
+      }
+      .orbit-front {
+        --spin-base: translateZ(150px) rotateX(78deg);
+      }
+
+      /* ---------- ตัวลูกแก้วความฝัน ---------- */
+
+      /* ลูกแก้วต้องจบเหนือคำอธิบาย ไม่ใช่ลอยคร่อมมัน
+     ของที่บังตัวหนังสือได้คือ "เส้น" (วงโคจร) เท่านั้น — มวลทึบบังเมื่อไหร่คืออ่านไม่ออก */
+      .orb-wrap {
+        position: absolute;
+        top: 0;
+        z-index: 1;
+        transform: translateZ(-90px);
+        display: grid;
+        place-items: center;
+      }
+
+      .orb-glow {
+        position: absolute;
+        width: min(26rem, 70vw);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle,
+          rgba(139, 92, 246, 0.55),
+          transparent 62%
+        );
+        filter: blur(60px);
+        animation: breathe 9s ease-in-out infinite;
+      }
+
+      @keyframes breathe {
+        0%,
+        100% {
+          opacity: 0.75;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 1;
+          transform: scale(1.09);
+        }
+      }
+
+      .orb {
+        position: relative;
+        width: clamp(11rem, 24vw, 17rem);
+        aspect-ratio: 1;
+        border-radius: 50%;
+        overflow: hidden;
+        background: radial-gradient(
+          circle at 32% 26%,
+          #cbb8ff 0%,
+          #7c3aed 26%,
+          #3b1d7a 58%,
+          #0d0a24 88%
+        );
+        box-shadow:
+          inset -14px -22px 60px rgba(3, 4, 12, 0.9),
+          inset 10px 14px 40px rgba(196, 181, 253, 0.32),
+          0 0 0 1px rgba(196, 181, 253, 0.18),
+          0 40px 90px -30px rgba(124, 58, 237, 0.8);
+      }
+
+      /* ผิวลื่นไหลข้างใน: conic-gradient หมุนช้าๆ ให้ผิวไม่นิ่งเหมือนสติกเกอร์
+     blend เป็น screen เพื่อให้มันเป็น "แสงในเนื้อ" ไม่ใช่สีทาทับ */
+      .orb-iris {
+        position: absolute;
+        inset: -30%;
+        background: conic-gradient(
+          from 0deg,
+          transparent 0deg,
+          rgba(34, 211, 238, 0.45) 70deg,
+          transparent 150deg,
+          rgba(232, 121, 249, 0.5) 240deg,
+          transparent 330deg
+        );
+        mix-blend-mode: screen;
+        filter: blur(24px);
+        animation: spin-flat 18s linear infinite;
+      }
+
+      @keyframes spin-flat {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* ไฮไลต์ผิวที่ขยับตามเมาส์ — ข้อที่คนข้ามบ่อยที่สุด
+     ถ้าแสงไม่ขยับตามมุมมอง วัตถุจะดูเป็นภาพพิมพ์ ไม่ใช่ของมันวาว */
+      .orb-sheen {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at var(--mx) var(--my),
+          rgba(255, 255, 255, 0.55) 0%,
+          rgba(255, 255, 255, 0.1) 18%,
+          transparent 42%
+        );
+        transition: background 0.3s ease-out;
+      }
+
+      .orb-rim {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        box-shadow: inset 0 -2px 26px rgba(34, 211, 238, 0.55);
+      }
+
+      /* ---------- ตัวหนังสือ ---------- */
+
+      .copy {
+        position: relative;
+        z-index: 20;
+        text-align: center;
+        transform: translateZ(60px);
+        display: grid;
+        justify-items: center;
+        gap: 0;
+      }
+
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 0.6875rem;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--ink-subtle);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0 0 2.5rem;
+      }
+
+      .eyebrow em {
+        font-style: normal;
+        color: var(--aurora-2);
+      }
+
+      h1 {
+        margin: 0;
+        font-weight: 700;
+        font-size: clamp(2.4rem, 7.5vw, 5.25rem);
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+
+      /* บรรทัดบนถูกลูกแก้วบังบางส่วน บรรทัดล่างลอยหน้าสุด
+     ระยะห่างของสองบรรทัดจึงกลายเป็นข้อมูลความลึก ไม่ใช่แค่การจัดหน้า */
+      .line-back {
+        display: block;
+        color: rgba(236, 238, 252, 0.92);
+        transform: translateZ(-30px);
+        mix-blend-mode: screen;
+      }
+
+      .line-front {
+        display: block;
+        transform: translateZ(70px);
+        background-image: linear-gradient(
+          100deg,
+          var(--aurora-2),
+          #c4b5fd 48%,
+          var(--aurora-3)
+        );
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+      }
+
+      .lede {
+        max-width: 34rem;
+        margin: 1.75rem 0 0;
+        color: var(--ink-muted);
+        font-size: 1.0625rem;
+        transform: translateZ(40px);
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.875rem;
+        justify-content: center;
+        margin-top: 2.5rem;
+        transform: translateZ(110px);
+      }
+
+      .btn {
+        font-family: var(--thai);
+        font-size: 0.9375rem;
+        font-weight: 600;
+        padding: 0.75rem 1.6rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        transition:
+          transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.2s;
+      }
+
+      .btn-primary {
+        background: linear-gradient(135deg, var(--accent), #6d28d9);
+        color: #fff;
+        box-shadow: 0 14px 40px -12px rgba(139, 92, 246, 0.9);
+      }
+
+      .btn-ghost {
+        background: rgba(16, 20, 39, 0.6);
+        border-color: rgba(255, 255, 255, 0.16);
+        color: var(--ink);
+        backdrop-filter: blur(14px);
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+      }
+      .btn:focus-visible {
+        outline: 2px solid var(--aurora-2);
+        outline-offset: 3px;
+      }
+
+      /* ---------- ส่วนอธิบาย ---------- */
+
+      .notes {
+        position: relative;
+        z-index: 10;
+        max-width: 62rem;
+        margin: 0 auto;
+        padding: 4rem 1.75rem 6rem;
+      }
+
+      .notes h2 {
+        font-family: var(--mono);
+        font-size: 0.6875rem;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--ink-subtle);
+        font-weight: 500;
+        margin: 0 0 2rem;
+        padding-bottom: 0.875rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .rows {
+        display: grid;
+        gap: 1px;
+        background: var(--line);
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        overflow: hidden;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 13rem 1fr;
+        gap: 1.5rem;
+        padding: 1.5rem 1.75rem;
+        background: rgba(16, 20, 39, 0.72);
+        backdrop-filter: blur(12px);
+      }
+
+      @media (max-width: 700px) {
+        .row {
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+        }
+      }
+
+      .row dt {
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--aurora-2);
+        line-height: 1.9;
+      }
+
+      .row dd {
+        margin: 0;
+        color: var(--ink-muted);
+        font-size: 0.9375rem;
+      }
+
+      .row dd b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .row dd code {
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        color: var(--aurora-3);
+        background: rgba(232, 121, 249, 0.08);
+        padding: 0.1em 0.4em;
+        border-radius: 0.35rem;
+      }
+
+      .verdict {
+        margin-top: 2.5rem;
+        padding: 2rem 2rem 2.25rem;
+        border-radius: 1rem;
+        border: 1px solid rgba(139, 92, 246, 0.35);
+        background: linear-gradient(
+          160deg,
+          rgba(139, 92, 246, 0.12),
+          rgba(16, 20, 39, 0.72)
+        );
+      }
+
+      .verdict h3 {
+        margin: 0 0 0.75rem;
+        font-size: 1.25rem;
+        font-weight: 700;
+      }
+
+      .verdict p {
+        margin: 0 0 1rem;
+        color: var(--ink-muted);
+        font-size: 0.9375rem;
+      }
+
+      .verdict p:last-child {
+        margin-bottom: 0;
+      }
+
+      .split {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
+
+      .chip {
+        padding: 1.125rem 1.25rem;
+        border-radius: 0.875rem;
+        background: rgba(3, 4, 12, 0.5);
+        border: 1px solid var(--line);
+      }
+
+      .chip strong {
+        display: block;
+        font-family: var(--mono);
+        font-size: 0.6875rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ink-subtle);
+        margin-bottom: 0.5rem;
+        font-weight: 500;
+      }
+
+      .chip span {
+        font-size: 0.9375rem;
+        color: var(--ink);
+      }
+
+      .chip .num {
+        font-family: var(--mono);
+        font-size: 1.5rem;
+        color: var(--aurora-2);
+        font-variant-numeric: tabular-nums;
+        display: block;
+        line-height: 1.4;
+      }
+
+      footer {
+        position: relative;
+        z-index: 10;
+        text-align: center;
+        padding: 0 1.75rem 4rem;
+        font-family: var(--mono);
+        font-size: 0.6875rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-subtle);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .scene {
+          transform: none !important;
+        }
+        .grain,
+        .orbit,
+        .orb-iris,
+        .orb-glow {
+          animation: none !important;
+        }
+        .btn:hover {
+          transform: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sky"></div>
+    <div class="grain"></div>
+
+    <div class="hud" aria-hidden="true">
+      <span class="tl"><i class="tick"></i> DreamViz — Depth Study</span>
+      <span class="tr">REM 04:12 · <b>SESSION 07</b></span>
+      <span class="bl">Mood <b>Anxious</b> · Stress <b>6.0 / 10</b></span>
+      <span class="br"
+        >Symbols <b>02</b> · Themes <b>03</b> <i class="tick"></i
+      ></span>
+    </div>
+
+    <section class="stage" id="stage">
+      <div class="scene" id="scene">
+        <div class="orbit orbit-far"></div>
+        <div class="orbit orbit-mid"></div>
+
+        <div class="orb-wrap">
+          <div class="orb-glow"></div>
+          <div class="orb">
+            <span class="orb-iris"></span>
+            <span class="orb-sheen"></span>
+            <span class="orb-rim"></span>
+          </div>
+        </div>
+
+        <div class="copy">
+          <p class="eyebrow"><em>◆</em> ทิศทางงานออกแบบ · ยังไม่ใช่ของจริง</p>
+
+          <h1>
+            <span class="line-back">ความฝันเมื่อคืน</span>
+            <span class="line-front">กำลังบอกอะไรคุณอยู่</span>
+          </h1>
+
+          <p class="lede">
+            เล่าสิ่งที่ฝันให้ AI ช่วยอ่าน แล้วเปลี่ยนความรู้สึกที่คลุมเครือ
+            ให้กลายเป็นสิ่งที่มองเห็นและติดตามได้จริง
+          </p>
+
+          <div class="actions">
+            <a class="btn btn-primary" href="#breakdown"
+              >✦ เริ่มวิเคราะห์ความฝัน</a
+            >
+            <a class="btn btn-ghost" href="#breakdown">เกี่ยวกับโครงการ</a>
+          </div>
+        </div>
+
+        <div class="orbit orbit-front"></div>
+      </div>
+    </section>
+
+    <section class="notes" id="breakdown">
+      <h2>สิ่งที่ทำให้งานในแท็กนั้นดูเป็นแบบนั้น</h2>
+
+      <dl class="rows">
+        <div class="row">
+          <dt>วัตถุเดี่ยวเป็นพระเอก</dt>
+          <dd>
+            ทุกชิ้นในแท็กนั้นมี <b>ของชิ้นเดียว</b> ที่กินพื้นที่กลางจอ
+            ส่วนที่เหลือแบนสนิท ความผิดพลาดที่พบบ่อยคือพยายามทำให้ทุกอย่างเป็น
+            3D พร้อมกัน แล้วสายตาไม่รู้จะพักตรงไหน
+          </dd>
+        </div>
+        <div class="row">
+          <dt>ตัวหนังสือใหญ่และนิ่ง</dt>
+          <dd>
+            ตัวอักษรใหญ่มาก น้ำหนักหนา และ
+            <b>ไม่ขยับ</b> ความนิ่งของตัวหนังสือคือสิ่งที่ทำให้
+            การเคลื่อนไหวของวัตถุดูมีค่า
+            ถ้าทุกอย่างขยับพร้อมกันมันจะกลายเป็นสกรีนเซฟเวอร์
+          </dd>
+        </div>
+        <div class="row">
+          <dt>การบังกัน</dt>
+          <dd>
+            มีของ <b>ผ่านหน้า</b> ตัวหนังสือเสมอ — วงโคจร เศษฝุ่น หรือขอบวัตถุ
+            นี่คือสัญญาณความลึกที่แรงที่สุดที่มนุษย์อ่านออก และเป็นข้อที่แยก
+            "มีมิติ" ออกจาก "มีวอลเปเปอร์สวย"
+          </dd>
+        </div>
+        <div class="row">
+          <dt>ป้ายเล็กแบบ HUD</dt>
+          <dd>
+            ตัวเลขและป้ายมอนอสเปซจิ๋วๆ ตามมุมจอ ต้นทุนเกือบศูนย์
+            แต่ทำให้หน้าดูเป็นเครื่องมือที่มีคนคิดมาแล้ว
+            ในเว็บนี้ใช้ค่าจริงของแอปได้เลย — <code>stressLevel</code>,
+            <code>mood</code>, จำนวนสัญลักษณ์
+          </dd>
+        </div>
+        <div class="row">
+          <dt>เกรนและแสงที่ขยับ</dt>
+          <dd>
+            ไล่เฉด CSS ล้วนจะเรียบเกินจริงเสมอ ต้องมีฟิล์มกรวดทับบางๆ
+            และไฮไลต์ที่
+            <b>ขยับตามเมาส์</b> ไม่งั้นวัตถุจะดูเป็นภาพพิมพ์ ไม่ใช่ของมันวาว
+          </dd>
+        </div>
+      </dl>
+
+      <div class="verdict">
+        <h3>หน้านี้คือเพดานของ CSS ล้วน</h3>
+        <p>
+          ทุกอย่างที่เห็นข้างบนเป็น CSS กับ JavaScript ราว 20 บรรทัด ไม่มี WebGL
+          ไม่มีโมเดล ไม่มีไลบรารีเพิ่ม —
+          ลากเมาส์ไปมาบนลูกแก้วเพื่อดูว่าแสงตามหรือเปล่า
+        </p>
+        <p>
+          แต่ต้องพูดตรงๆ ว่างานส่วนใหญ่ในแท็กนั้น <b>ไม่ได้ทำด้วยเว็บ</b> —
+          มันคือภาพเรนเดอร์จาก Blender หรือคลิปวิดีโอที่วางบนหน้าเว็บธรรมดา
+          ที่เหลือเป็น Three.js จริง ข่าวดีคือทั้งสองทาง ไม่จำเป็นต้องเขียน
+          shader เองเลย
+        </p>
+
+        <div class="split">
+          <div class="chip">
+            <strong>CSS ล้วน (หน้านี้)</strong>
+            <span class="num">~70%</span>
+            <span>ได้ฟีลถูกทาง แต่ผิวจะไม่มีการหักเหและเงาจริง</span>
+          </div>
+          <div class="chip">
+            <strong>ภาพ / วิดีโอเรนเดอร์</strong>
+            <span class="num">~95%</span>
+            <span>เหมือนที่สุด แต่ลูกแก้วจะไม่เปลี่ยนตามผลวิเคราะห์</span>
+          </div>
+          <div class="chip">
+            <strong>React Three Fiber</strong>
+            <span class="num">100%</span>
+            <span>ลูกแก้วเปลี่ยนสีและความปั่นป่วนตาม stressLevel ได้จริง</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>DreamViz · Depth Study · ทิศทางงานออกแบบ ไม่ใช่หน้าจริง</footer>
+
+    <script>
+      (function () {
+        var scene = document.getElementById("scene");
+        var stage = document.getElementById("stage");
+        var root = document.documentElement;
+        if (!scene || !stage) return;
+
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+          return;
+        if (!window.matchMedia("(pointer: fine)").matches) return;
+
+        var frame = null;
+
+        stage.addEventListener("pointermove", function (e) {
+          if (frame) return;
+          frame = requestAnimationFrame(function () {
+            frame = null;
+            var r = stage.getBoundingClientRect();
+            var px = (e.clientX - r.left) / r.width;
+            var py = (e.clientY - r.top) / r.height;
+
+            // เอียงน้อยๆ พอ — บล็อกกว้างเต็มจอที่เอียงเกิน 8deg จะอ่านตัวหนังสือไทยไม่ออกที่ขอบ
+            root.style.setProperty(
+              "--ry",
+              ((px - 0.5) * 12).toFixed(2) + "deg",
+            );
+            root.style.setProperty("--rx", ((0.5 - py) * 8).toFixed(2) + "deg");
+
+            // ไฮไลต์บนผิวลูกแก้ววิ่งสวนทางเล็กน้อย เหมือนแหล่งแสงอยู่กับที่ส่วนวัตถุหมุน
+            root.style.setProperty("--mx", (28 + px * 44).toFixed(1) + "%");
+            root.style.setProperty("--my", (22 + py * 40).toFixed(1) + "%");
+          });
+        });
+
+        stage.addEventListener("pointerleave", function () {
+          root.style.setProperty("--rx", "0deg");
+          root.style.setProperty("--ry", "0deg");
+          root.style.setProperty("--mx", "50%");
+          root.style.setProperty("--my", "45%");
+        });
+      })();
+    </script>
+  </body>
+</html>

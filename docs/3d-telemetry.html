@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DreamViz — Sleep Telemetry</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap"
+    />
+
+    <style>
+      /* ==============================================================
+   DreamViz — Sleep Telemetry
+   แปลภาษาภาพของ Zajno (Space Pollution) มาเป็นเรื่องความฝัน
+
+   จานสีของงานต้นทางคือ #000000 / #282828 / #5F5F5F / #939393
+   ขาวดำล้วน แล้วใช้สีเน้นสีเดียวเฉพาะจุดที่ต้องการให้คนมอง
+   ที่นี่เปลี่ยนสีเน้นจากแดงเป็นม่วง เพราะเรื่องคือความฝันไม่ใช่ภัยพิบัติ
+   ============================================================== */
+
+      :root {
+        --black: #050506;
+        --panel: #0b0b0f;
+        --rule: #212127;
+        --rule-2: #16161b;
+        --dim: #5f5f66;
+        --grey: #939399;
+        --ink: #eeeef2;
+        --live: #a78bfa;
+        --peak: #fb7185;
+
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+        --thai: "IBM Plex Sans Thai", system-ui, sans-serif;
+
+        --lab: 0.6875rem;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--black);
+        color: var(--ink);
+        font-family: var(--thai);
+        line-height: 1.8;
+        overflow-x: hidden;
+      }
+
+      /* กริดบางๆ ทั่วหน้า — ของทุกชิ้นต้องเกาะเส้นนี้
+   นี่คือสิ่งที่ทำให้หน้าอ่านว่าเป็น "หน้าปัดเครื่องมือ" ไม่ใช่ "โปสเตอร์" */
+      .grid-bg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(var(--rule-2) 1px, transparent 1px),
+          linear-gradient(90deg, var(--rule-2) 1px, transparent 1px);
+        background-size: 88px 88px;
+        mask-image: radial-gradient(
+          120% 90% at 50% 30%,
+          #000 30%,
+          transparent 85%
+        );
+      }
+
+      /* คืนบรรยากาศ "กลางคืน" กลับมานิดเดียว — ถ้าดำสนิทล้วนมันจะเป็นห้องแล็บ ไม่ใช่ความฝัน */
+      .wash {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            70% 50% at 50% 8%,
+            rgba(139, 92, 246, 0.16),
+            transparent 70%
+          ),
+          radial-gradient(
+            50% 40% at 85% 75%,
+            rgba(34, 211, 238, 0.07),
+            transparent 70%
+          );
+      }
+
+      .mono {
+        font-family: var(--mono);
+        font-size: var(--lab);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .mono b {
+        color: var(--grey);
+        font-weight: 500;
+      }
+      .mono i {
+        color: var(--live);
+        font-style: normal;
+      }
+
+      /* ---------- แถบบน ---------- */
+
+      .rail {
+        position: relative;
+        z-index: 20;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 1.1rem clamp(1rem, 3vw, 2.25rem);
+        border-bottom: 1px solid var(--rule);
+        flex-wrap: wrap;
+      }
+
+      .rail .brand {
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      .rail nav {
+        display: flex;
+        gap: 1.5rem;
+      }
+
+      /* ---------- เวทีหลัก ---------- */
+
+      .stage {
+        position: relative;
+        z-index: 10;
+        min-height: 34rem;
+        padding: 2rem clamp(1rem, 3vw, 2.25rem) 2.5rem;
+        display: grid;
+        grid-template-columns: 3.25rem 1fr;
+        gap: 1rem;
+      }
+
+      /* แกนความเครียด 1–10 ไม่ใช่ของประดับ — มันคือสเกลจริงที่ Gemini คืนมาใน stressLevel
+   ลูกแก้วถูกวางบนแกนนี้ ความสูงของมันจึงมีความหมาย */
+      .axis {
+        position: relative;
+        border-right: 1px solid var(--rule);
+        padding-right: 0.75rem;
+      }
+
+      .axis .tick {
+        position: absolute;
+        right: 0.75rem;
+        transform: translateY(50%);
+        font-family: var(--mono);
+        font-size: 0.625rem;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .axis .tick::after {
+        content: "";
+        position: absolute;
+        right: -0.75rem;
+        top: 50%;
+        width: 0.4rem;
+        height: 1px;
+        background: var(--rule);
+      }
+
+      .axis .tick.on {
+        color: var(--live);
+      }
+      .axis .tick.on::after {
+        background: var(--live);
+        width: 0.75rem;
+      }
+
+      .axis .cap {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: auto;
+        writing-mode: vertical-rl;
+        font-family: var(--mono);
+        font-size: 0.625rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--dim);
+      }
+
+      .field {
+        position: relative;
+        display: grid;
+        place-items: center;
+        min-height: 30rem;
+      }
+
+      #globe {
+        display: block;
+        width: min(100%, 40rem);
+        aspect-ratio: 1;
+        max-height: 30rem;
+      }
+
+      /* หัวเรื่องวางทับขอบล่างของทรงกลม — การบังกันคือสัญญาณความลึก */
+      .headline {
+        position: absolute;
+        left: 0;
+        bottom: 0.5rem;
+        max-width: 30rem;
+        pointer-events: none;
+      }
+
+      .headline h1 {
+        margin: 0.75rem 0 0;
+        font-size: clamp(1.9rem, 4.4vw, 3.1rem);
+        font-weight: 700;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+
+      .headline h1 span {
+        color: var(--live);
+      }
+
+      .headline p {
+        margin: 1rem 0 0;
+        color: var(--grey);
+        font-size: 0.9375rem;
+        max-width: 26rem;
+      }
+
+      .headline .cta {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: 1.5rem;
+        padding: 0.7rem 1.35rem;
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--black);
+        background: var(--live);
+        text-decoration: none;
+        border: 0;
+        transition: background 0.2s;
+      }
+
+      .headline .cta:hover {
+        background: #c4b5fd;
+      }
+      .headline .cta:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 3px;
+      }
+
+      .readout {
+        position: absolute;
+        right: 0;
+        top: 0;
+        text-align: right;
+        display: grid;
+        gap: 0.35rem;
+      }
+
+      @media (max-width: 860px) {
+        .stage {
+          grid-template-columns: 1fr;
+        }
+        .axis {
+          display: none;
+        }
+        .headline {
+          position: static;
+          margin-top: 1.5rem;
+        }
+        .readout {
+          position: static;
+          text-align: left;
+          margin-bottom: 1rem;
+        }
+        .field {
+          min-height: auto;
+        }
+      }
+
+      /* ---------- แถบค่าที่อ่านได้ ---------- */
+
+      .strip {
+        position: relative;
+        z-index: 10;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+        border-top: 1px solid var(--rule);
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .cell {
+        padding: 1.4rem clamp(1rem, 3vw, 2.25rem);
+        border-right: 1px solid var(--rule);
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .cell:last-child {
+        border-right: 0;
+      }
+
+      .cell .val {
+        font-family: var(--mono);
+        font-size: 1.75rem;
+        line-height: 1.2;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .cell .val small {
+        font-size: 0.875rem;
+        color: var(--dim);
+      }
+      .cell.live .val {
+        color: var(--live);
+      }
+
+      .meter {
+        height: 3px;
+        background: var(--rule);
+        position: relative;
+      }
+
+      .meter i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: var(--grey);
+      }
+
+      .cell.live .meter i {
+        background: var(--live);
+      }
+
+      /* ---------- กราฟ 14 คืน ---------- */
+
+      .chart-wrap {
+        position: relative;
+        z-index: 10;
+        padding: 3rem clamp(1rem, 3vw, 2.25rem) 3.5rem;
+      }
+
+      .chart-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.75rem;
+      }
+
+      .chart-head h2 {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 600;
+      }
+
+      .chart-box {
+        position: relative;
+        overflow-x: auto;
+      }
+
+      svg.chart {
+        display: block;
+        width: 100%;
+        height: auto;
+        min-width: 34rem;
+      }
+
+      .hover-line {
+        stroke: var(--live);
+        stroke-width: 1;
+        opacity: 0;
+      }
+
+      .tip {
+        position: absolute;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(-50%, -120%);
+        background: var(--panel);
+        border: 1px solid var(--rule);
+        padding: 0.45rem 0.7rem;
+        font-family: var(--mono);
+        font-size: 0.6875rem;
+        letter-spacing: 0.08em;
+        color: var(--ink);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        transition: opacity 0.12s;
+      }
+
+      /* ---------- บันทึกท้ายหน้า ---------- */
+
+      .notes {
+        position: relative;
+        z-index: 10;
+        border-top: 1px solid var(--rule);
+        padding: 3rem clamp(1rem, 3vw, 2.25rem) 4rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        gap: 2.5rem;
+      }
+
+      .note h3 {
+        margin: 0 0 0.75rem;
+        font-family: var(--mono);
+        font-size: var(--lab);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--live);
+        font-weight: 500;
+      }
+
+      .note p {
+        margin: 0;
+        color: var(--grey);
+        font-size: 0.9375rem;
+      }
+
+      .note p b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      footer {
+        position: relative;
+        z-index: 10;
+        border-top: 1px solid var(--rule);
+        padding: 1.25rem clamp(1rem, 3vw, 2.25rem);
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="grid-bg"></div>
+    <div class="wash"></div>
+
+    <header class="rail">
+      <div class="brand">DreamViz</div>
+      <nav class="mono">
+        <span>วิเคราะห์</span>
+        <span>บันทึก</span>
+        <span>เกี่ยวกับ</span>
+      </nav>
+      <div class="mono">
+        Cycle <b>04</b> · REM <b>04:12</b> · <i>● Recording</i>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="axis" id="axis" aria-hidden="true">
+        <span class="cap">Stress Index</span>
+      </div>
+
+      <div class="field">
+        <canvas
+          id="globe"
+          width="800"
+          height="800"
+          role="img"
+          aria-label="แผนผังความฝันของคืนนี้ แสดงเป็นทรงกลมเส้นโครงที่มีจุดสัญลักษณ์กระจายอยู่"
+        ></canvas>
+
+        <div class="readout mono">
+          <div>Symbols detected <b>02</b></div>
+          <div>Themes <b>03</b></div>
+          <div>Mood <b>Anxious</b></div>
+          <div>Confidence <b>0.87</b></div>
+        </div>
+
+        <div class="headline">
+          <div class="mono">Night 02 · 18 · 2026 — 04:12:00</div>
+          <h1>ความฝันเมื่อคืน<br /><span>กำลังบอกอะไรคุณอยู่</span></h1>
+          <p>
+            ทุกคืนถูกอ่านเป็นค่าที่วัดได้ — อารมณ์ สัญลักษณ์ และระดับความเครียด
+            1–10 แล้ววางลงบนแกนเดียวกับคืนก่อนหน้า
+          </p>
+          <a class="cta" href="#trend">เริ่มบันทึกคืนนี้ →</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="strip">
+      <div class="cell live">
+        <span class="mono">Stress Index</span>
+        <span class="val">6.0<small> / 10</small></span>
+        <span class="meter"><i style="width: 60%"></i></span>
+      </div>
+      <div class="cell">
+        <span class="mono">กังวล</span>
+        <span class="val">0.82</span>
+        <span class="meter"><i style="width: 82%"></i></span>
+      </div>
+      <div class="cell">
+        <span class="mono">เร่งรีบ</span>
+        <span class="val">0.64</span>
+        <span class="meter"><i style="width: 64%"></i></span>
+      </div>
+      <div class="cell">
+        <span class="mono">มุ่งมั่น</span>
+        <span class="val">0.41</span>
+        <span class="meter"><i style="width: 41%"></i></span>
+      </div>
+    </section>
+
+    <section class="chart-wrap" id="trend">
+      <div class="chart-head">
+        <h2>ความเครียดจากความฝัน 14 คืนล่าสุด</h2>
+        <span class="mono"
+          >สเกล 1–10 · ค่าจาก <b>stressLevel</b> ·
+          เลื่อนเมาส์เพื่ออ่านรายคืน</span
+        >
+      </div>
+
+      <div class="chart-box" id="chartBox">
+        <svg
+          class="chart"
+          id="chart"
+          viewBox="0 0 900 300"
+          preserveAspectRatio="none"
+          aria-label="กราฟเส้นแสดงระดับความเครียด 14 คืนล่าสุด สูงสุด 8.2 เมื่อ 5 คืนก่อน ล่าสุด 6.0"
+        ></svg>
+        <div class="tip" id="tip"></div>
+      </div>
+    </section>
+
+    <section class="notes">
+      <div class="note">
+        <h3>ทำไมต้องเกือบขาวดำ</h3>
+        <p>
+          งานต้นทางใช้สีแค่
+          <b>#000000 / #282828 / #5F5F5F / #939393</b> แล้วปล่อยสีเน้นสีเดียว
+          เฉพาะช่วงท้ายที่อยากให้คนลงมือทำ ธีมปัจจุบันของ DreamViz
+          ใช้ม่วง–ฟ้า–ชมพูพร้อมกันทั้งหน้า
+          ซึ่งเป็นเหตุผลเดียวที่ทำให้มันไม่ออกมาหน้าตาแบบนี้ —
+          ไม่ใช่เพราะยังไม่มี 3D
+        </p>
+      </div>
+      <div class="note">
+        <h3>3D ต้องมีหน่วยวัด</h3>
+        <p>
+          โลกในงานต้นทางไม่ได้ลอยเฉยๆ มันมีแกน มีตัวเลข
+          มีเส้นทางที่พล็อตจากข้อมูลจริง ที่นี่ทรงกลมคือคืนหนึ่งคืน จุดบนผิวคือ
+          <b>สัญลักษณ์ที่ AI จับได้</b> และความสูงบนแกนซ้ายคือ
+          <b>stressLevel</b> จริง
+        </p>
+      </div>
+      <div class="note">
+        <h3>สิ่งที่ยังขาด</h3>
+        <p>
+          ทรงกลมนี้วาดด้วย canvas 2D — เส้นโครงถูกต้องตามเปอร์สเปกทีฟจริง
+          แต่ยังไม่มี พื้นผิว แสง และเงาแบบงานต้นทาง
+          ซึ่งเครดิตในหน้านั้นระบุว่าใช้ทีม 3D สองคนกับ นักทำแอนิเมชันอีกหนึ่ง
+          ฝั่งเว็บปิดช่องว่างนี้ได้ด้วย React Three Fiber
+        </p>
+      </div>
+    </section>
+
+    <footer class="mono">
+      <span>DreamViz — Sleep Telemetry · ทิศทางงานออกแบบ</span>
+      <span>อ้างอิง: Zajno — Educational Website on Space Pollution</span>
+    </footer>
+
+    <script>
+      (function () {
+        var reduce = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+
+        /* ---------- แกนความเครียดด้านซ้าย ---------- */
+        var axis = document.getElementById("axis");
+        for (var v = 10; v >= 1; v--) {
+          var t = document.createElement("span");
+          t.className = "tick" + (v === 6 ? " on" : "");
+          t.textContent = v < 10 ? "0" + v : "10";
+          t.style.top = ((10 - v) / 9) * 88 + 3 + "%";
+          axis.appendChild(t);
+        }
+
+        /* ============================================================
+     ทรงกลมเส้นโครง — วาดด้วย canvas 2D
+     จุด 3D ทุกจุดถูกฉายลงระนาบจริง ไม่ใช่วงรีที่วาดหลอกไว้
+     ความสว่างของเส้นมาจากค่า z: ด้านหลังจางกว่าด้านหน้า
+     นี่คือสิ่งเดียวที่ทำให้ตาอ่านว่าเป็นทรงกลม ไม่ใช่ตาข่ายแบน
+     ============================================================ */
+        var cv = document.getElementById("globe");
+        var ctx = cv.getContext("2d");
+        var SIZE = 800;
+
+        function fit() {
+          var dpr = Math.min(window.devicePixelRatio || 1, 2);
+          cv.width = SIZE * dpr;
+          cv.height = SIZE * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        fit();
+
+        var R = 250,
+          CX = SIZE / 2,
+          CY = SIZE / 2;
+        var TILT = -0.42;
+
+        function project(lat, lon, rot, radius) {
+          var la = (lat * Math.PI) / 180,
+            lo = ((lon + rot) * Math.PI) / 180;
+          var x = Math.cos(la) * Math.sin(lo);
+          var y = Math.sin(la);
+          var z = Math.cos(la) * Math.cos(lo);
+          var y2 = y * Math.cos(TILT) - z * Math.sin(TILT);
+          var z2 = y * Math.sin(TILT) + z * Math.cos(TILT);
+          return { x: CX + x * radius, y: CY - y2 * radius, z: z2 };
+        }
+
+        function strokePath(pts, front, back) {
+          for (var i = 0; i < pts.length - 1; i++) {
+            var a = pts[i],
+              b = pts[i + 1];
+            var depth = (a.z + b.z) / 2;
+            ctx.strokeStyle = depth > 0 ? front : back;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+        }
+
+        /* สัญลักษณ์ที่ AI จับได้ — ตำแหน่งคงที่ ไม่สุ่มใหม่ทุกเฟรม
+     ไม่งั้นมันจะกลายเป็นสัญญาณรบกวน ไม่ใช่ข้อมูล */
+        var MARKS = [
+          { lat: 24, lon: 42, label: "การวิ่งไล่ตาม", key: true },
+          { lat: -18, lon: 128, label: "ทางเดินที่เปลี่ยนรูป", key: true },
+          { lat: 52, lon: 210 },
+          { lat: -46, lon: 305 },
+          { lat: 8, lon: 268 },
+          { lat: 36, lon: 340 },
+          { lat: -30, lon: 76 },
+          { lat: 62, lon: 96 },
+          { lat: -8, lon: 190 },
+          { lat: 44, lon: 148 },
+        ];
+
+        var rot = 0;
+
+        function draw() {
+          ctx.clearRect(0, 0, SIZE, SIZE);
+          ctx.lineWidth = 1;
+
+          // เส้นละติจูด
+          for (var lat = -60; lat <= 60; lat += 20) {
+            var pts = [];
+            for (var lon = 0; lon <= 360; lon += 6)
+              pts.push(project(lat, lon, rot, R));
+            strokePath(pts, "rgba(147,147,153,0.55)", "rgba(147,147,153,0.13)");
+          }
+
+          // เส้นลองจิจูด
+          for (var lon2 = 0; lon2 < 360; lon2 += 20) {
+            var pts2 = [];
+            for (var la2 = -90; la2 <= 90; la2 += 6)
+              pts2.push(project(la2, lon2, rot, R));
+            strokePath(
+              pts2,
+              "rgba(147,147,153,0.40)",
+              "rgba(147,147,153,0.10)",
+            );
+          }
+
+          // เส้นศูนย์สูตรเน้น
+          var eq = [];
+          for (var l3 = 0; l3 <= 360; l3 += 4) eq.push(project(0, l3, rot, R));
+          ctx.lineWidth = 1.5;
+          strokePath(eq, "rgba(238,238,242,0.85)", "rgba(238,238,242,0.16)");
+          ctx.lineWidth = 1;
+
+          // วงโคจรสองวง เอียงคนละมุม — "ระนาบ" ที่ทำให้ฉากเป็นพื้นที่ ไม่ใช่ภาพแบน
+          [
+            [R * 1.32, 74, 0.55],
+            [R * 1.6, 22, -0.9],
+          ].forEach(function (o, i) {
+            var ring = [];
+            for (var a = 0; a <= 360; a += 4) {
+              var ar = (a * Math.PI) / 180;
+              var x = Math.cos(ar),
+                y = Math.sin(ar) * Math.cos((o[1] * Math.PI) / 180);
+              var z = Math.sin(ar) * Math.sin((o[1] * Math.PI) / 180);
+              var y2 = y * Math.cos(TILT) - z * Math.sin(TILT);
+              var z2 = y * Math.sin(TILT) + z * Math.cos(TILT);
+              ring.push({ x: CX + x * o[0], y: CY - y2 * o[0], z: z2 });
+            }
+            strokePath(
+              ring,
+              i ? "rgba(167,139,250,0.5)" : "rgba(147,147,153,0.35)",
+              i ? "rgba(167,139,250,0.13)" : "rgba(147,147,153,0.08)",
+            );
+
+            // ดาวเทียมวิ่งบนวง
+            var t = ((rot * (i ? 2.4 : 1.5) + o[2] * 180) * Math.PI) / 180;
+            var sx = Math.cos(t),
+              sy = Math.sin(t) * Math.cos((o[1] * Math.PI) / 180);
+            var sz = Math.sin(t) * Math.sin((o[1] * Math.PI) / 180);
+            var sy2 = sy * Math.cos(TILT) - sz * Math.sin(TILT);
+            ctx.fillStyle = i ? "#a78bfa" : "#939399";
+            ctx.fillRect(CX + sx * o[0] - 2.5, CY - sy2 * o[0] - 2.5, 5, 5);
+          });
+
+          // จุดสัญลักษณ์บนผิว
+          MARKS.forEach(function (m) {
+            var p = project(m.lat, m.lon, rot, R);
+            if (p.z <= 0) return;
+            var s = m.key ? 4 : 2.5;
+            ctx.fillStyle = m.key ? "#a78bfa" : "rgba(238,238,242,0.7)";
+            ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
+
+            if (m.key) {
+              ctx.strokeStyle = "rgba(167,139,250,0.5)";
+              ctx.beginPath();
+              ctx.moveTo(p.x + s, p.y - s);
+              ctx.lineTo(p.x + 26, p.y - 26);
+              ctx.lineTo(p.x + 74, p.y - 26);
+              ctx.stroke();
+
+              ctx.font = "500 12px 'IBM Plex Mono', monospace";
+              ctx.fillStyle = "#939399";
+              ctx.fillText(m.label, p.x + 30, p.y - 32);
+            }
+          });
+
+          if (!reduce) {
+            rot += 0.18;
+            requestAnimationFrame(draw);
+          }
+        }
+        draw();
+
+        /* ============================================================
+     กราฟ 14 คืน — เส้นเดียว ไม่ต้องมีคำอธิบายสี
+     กริดจางกว่าเส้นข้อมูลเสมอ และป้ายกำกับเฉพาะจุดที่มีความหมาย
+     (คืนล่าสุด กับคืนที่สูงสุด) ไม่ใช่ตัวเลขทุกจุด
+     ============================================================ */
+        var DATA = [
+          4.2, 3.8, 5.1, 4.6, 6.3, 7.1, 5.4, 4.9, 6.8, 8.2, 7.4, 6.1, 5.6, 6.0,
+        ];
+        var svg = document.getElementById("chart");
+        var W = 900,
+          H = 300,
+          PAD_L = 34,
+          PAD_R = 124,
+          PAD_T = 18,
+          PAD_B = 34;
+        var NS = "http://www.w3.org/2000/svg";
+
+        function el(n, a) {
+          var e = document.createElementNS(NS, n);
+          for (var k in a) e.setAttribute(k, a[k]);
+          return e;
+        }
+
+        var px = function (i) {
+          return PAD_L + (i * (W - PAD_L - PAD_R)) / (DATA.length - 1);
+        };
+        var py = function (v) {
+          return H - PAD_B - (v / 10) * (H - PAD_T - PAD_B);
+        };
+
+        [2, 4, 6, 8, 10].forEach(function (g) {
+          svg.appendChild(
+            el("line", {
+              x1: PAD_L,
+              y1: py(g),
+              x2: W - PAD_R,
+              y2: py(g),
+              stroke: "#212127",
+              "stroke-width": 1,
+            }),
+          );
+          var lb = el("text", {
+            x: 0,
+            y: py(g) + 4,
+            fill: "#5f5f66",
+            "font-size": 11,
+            "font-family": "IBM Plex Mono, monospace",
+          });
+          lb.textContent = g < 10 ? "0" + g : "10";
+          svg.appendChild(lb);
+        });
+
+        var d = DATA.map(function (v, i) {
+          return (i ? "L" : "M") + px(i) + " " + py(v);
+        }).join(" ");
+        svg.appendChild(
+          el("path", {
+            d:
+              d +
+              " L" +
+              px(DATA.length - 1) +
+              " " +
+              (H - PAD_B) +
+              " L" +
+              PAD_L +
+              " " +
+              (H - PAD_B) +
+              " Z",
+            fill: "rgba(167,139,250,0.09)",
+            stroke: "none",
+          }),
+        );
+        svg.appendChild(
+          el("path", {
+            d: d,
+            fill: "none",
+            stroke: "#939399",
+            "stroke-width": 2,
+            "stroke-linejoin": "round",
+          }),
+        );
+
+        var peak = DATA.indexOf(Math.max.apply(null, DATA));
+        var last = DATA.length - 1;
+
+        [
+          [peak, "#fb7185", "สูงสุด "],
+          [last, "#a78bfa", "คืนนี้ "],
+        ].forEach(function (m) {
+          svg.appendChild(
+            el("circle", {
+              cx: px(m[0]),
+              cy: py(DATA[m[0]]),
+              r: 5,
+              fill: m[1],
+              stroke: "#050506",
+              "stroke-width": 2,
+            }),
+          );
+          var lb = el("text", {
+            x: px(m[0]) + (m[0] === last ? 12 : -12),
+            y: py(DATA[m[0]]) - 12,
+            fill: m[1],
+            "font-size": 12,
+            "font-family": "IBM Plex Mono, monospace",
+            "text-anchor": m[0] === last ? "start" : "end",
+          });
+          lb.textContent = m[2] + DATA[m[0]].toFixed(1);
+          svg.appendChild(lb);
+        });
+
+        ["14 คืนก่อน", "7 คืนก่อน", "คืนนี้"].forEach(function (t, i) {
+          var idx = [0, 7, 13][i];
+          var lb = el("text", {
+            x: px(idx),
+            y: H - 10,
+            fill: "#5f5f66",
+            "font-size": 11,
+            "font-family": "IBM Plex Sans Thai, sans-serif",
+            "text-anchor": i === 0 ? "start" : i === 2 ? "end" : "middle",
+          });
+          lb.textContent = t;
+          svg.appendChild(lb);
+        });
+
+        var hover = el("line", {
+          class: "hover-line",
+          y1: PAD_T,
+          y2: H - PAD_B,
+          x1: 0,
+          x2: 0,
+        });
+        svg.appendChild(hover);
+
+        var box = document.getElementById("chartBox"),
+          tip = document.getElementById("tip");
+
+        box.addEventListener("pointermove", function (e) {
+          var r = box.getBoundingClientRect();
+          var i = Math.round(
+            (((e.clientX - r.left) / r.width) * W - PAD_L) /
+              ((W - PAD_L - PAD_R) / (DATA.length - 1)),
+          );
+          if (i < 0 || i >= DATA.length) return;
+          hover.setAttribute("x1", px(i));
+          hover.setAttribute("x2", px(i));
+          hover.style.opacity = 1;
+          tip.style.opacity = 1;
+          tip.style.left = (px(i) / W) * r.width + "px";
+          tip.style.top = (py(DATA[i]) / H) * r.height + "px";
+          tip.textContent =
+            "N-" +
+            (DATA.length - 1 - i) +
+            "  ·  " +
+            DATA[i].toFixed(1) +
+            " / 10";
+        });
+
+        box.addEventListener("pointerleave", function () {
+          hover.style.opacity = 0;
+          tip.style.opacity = 0;
+        });
+      })();
+    </script>
+  </body>
+</html>

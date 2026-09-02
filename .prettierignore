@@ -2,3 +2,7 @@
 node_modules
 bun.lock
 *.tsbuildinfo
+
+# เอกสารอ้างอิงและ demo ที่เขียนมือ — จัดรูปแบบเองไว้แล้ว
+# ปล่อยให้ prettier จัดใหม่จะทำให้ diff รกโดยไม่ได้อะไรกลับมา
+docs

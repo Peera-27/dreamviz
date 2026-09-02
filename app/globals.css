@@ -76,6 +76,17 @@
   --star-opacity: 0.6;
 
   --animate-shimmer: shimmer 1.8s ease-in-out infinite;
+
+  /**
+   * ค่าความลึกของฉาก 3D
+   *
+   * perspective ไกลๆ ไว้ — ยิ่งค่าน้อยยิ่งบิดเบี้ยวแรงจนดูเป็นการ์ตูน
+   * ส่วน tilt ของบล็อกใหญ่ต้องน้อยกว่าการ์ดเล็กมาก เพราะพอกวาดเมาส์ข้ามจอ
+   * ตัวอักษรไทยที่มีสระซ้อนสามชั้นจะอ่านไม่ออกที่ขอบซึ่งเอียงมากที่สุด
+   */
+  --depth-perspective: 1200px;
+  --tilt-max: 10deg;
+  --tilt-max-block: 5deg;
 }
 
 /* ฟอนต์มาจาก next/font ใน layout.tsx จึงต้องเป็น inline เพื่อให้ var() ถูกคลี่ตอนใช้งาน */
@@ -349,6 +360,147 @@
   }
 }
 
+/* ---------- ความลึก 3D ---------- */
+
+/**
+ * เวที 3D — ใส่ที่ "ตัวครอบ" ครั้งเดียว ไม่ใช่ที่ของแต่ละชิ้น
+ *
+ * ถ้าใส่ perspective ที่การ์ดแต่ละใบ แต่ละใบจะมีจุดมองของตัวเองอยู่กลางใบ
+ * การ์ดสามใบในกริดจะเอียงเหมือนกันเป๊ะ ซึ่งผิดธรรมชาติ
+ * ใส่ที่ตัวครอบทีเดียว ทั้งสามใบจะแชร์จุดมองเดียวกัน ใบซ้ายกับใบขวาจึงเอียงไม่เท่ากัน
+ * เหมือนมองของจริงที่วางเรียงอยู่บนโต๊ะ
+ *
+ * ⚠️ ห้ามใส่ backdrop-filter บน element ที่ถือ preserve-3d
+ * backdrop-filter สร้าง containing block ใหม่ ซึ่งบังคับ preserve-3d ให้กลายเป็น flat
+ * ลูกที่ใส่ translateZ ไว้จะแบนติดพ่อทันที — นี่คือกับดักใหญ่ที่สุดของเว็บนี้
+ * เพราะการ์ด .glass ทุกใบมี backdrop-filter อยู่
+ */
+@utility scene {
+  perspective: var(--depth-perspective);
+  transform-style: preserve-3d;
+}
+
+/** ตัวที่หมุนตามเมาส์ ค่า --rx/--ry ถูกเขียนจาก JS ผ่าน style.setProperty */
+@utility scene-tilt {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/**
+ * เกรน: ตัวชี้ขาดว่าภาพดู "เรนเดอร์" หรือดู "CSS gradient"
+ * ไล่เฉดล้วนๆ จะเรียบเกินจริงเสมอ ฟิล์มกรวดบางๆ ทับไว้แล้วตาจะอ่านว่าเป็นวัตถุ
+ *
+ * ใช้ SVG feTurbulence เป็น data URI จึงไม่ต้องมีไฟล์ภาพและไม่มีคำขอเพิ่ม
+ */
+@keyframes grain-shift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  25% {
+    transform: translate3d(-2%, 1%, 0);
+  }
+  50% {
+    transform: translate3d(1%, -2%, 0);
+  }
+  75% {
+    transform: translate3d(-1%, -1%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/**
+ * จงใจวางไว้ "ใต้" เนื้อหา (อยู่ในชั้นฉากหลังที่ -z-10) ไม่ใช่ทับทั้งหน้า
+ *
+ * เกรนที่ทับตัวหนังสือจะกินความคมของสระและวรรณยุกต์ไทยที่บางอยู่แล้ว
+ * ซึ่งสวนทางกับที่เพิ่งไล่ปรับให้อ่านง่ายขึ้นทั้งเว็บ
+ * วางใต้เนื้อหาก็พอ เพราะสิ่งที่มันต้องแก้คือ "ไล่เฉดที่เรียบเกินจริง" ของฉากหลัง
+ */
+@utility grain {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0.32;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/></svg>");
+  animation: grain-shift 6s steps(4) infinite;
+}
+
+/* ธีมสว่างต้องเบากว่ามาก เกรนเข้มบนพื้นขาวอ่านเป็นคราบสกปรก ไม่ใช่ฟิล์ม */
+:root[data-theme="light"] .grain {
+  opacity: 0.14;
+  mix-blend-mode: multiply;
+}
+
+/**
+ * เศษความฝัน: ลอยขึ้นช้าๆ พร้อมหมุนรอบตัวเอง
+ *
+ * ต้องแยกชั้นกับ translateZ ที่ทำความลึก ด้วยเหตุผลเดียวกับ aurora-blob:
+ * CSS animation ชนะ inline style เสมอในพร็อพเพอร์ตี้ที่มันเล่นอยู่
+ * ถ้าเอา translateZ กับ shard-drift มาไว้บน element เดียวกัน ความลึกจะหายหมด
+ *
+ * ไม่ใส่ will-change เพราะเบราว์เซอร์เลื่อนขั้นให้เป็น layer เองอยู่แล้ว
+ * ตอนที่ transform กำลังเล่นอยู่ — และเศษมีเจ็ดชิ้น ถ้าบังคับทุกชิ้นจะกิน GPU memory เกินจำเป็น
+ */
+@keyframes shard-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(var(--shard-spin, 0deg));
+  }
+  50% {
+    transform: translate3d(0, -14px, 0)
+      rotate(calc(var(--shard-spin, 0deg) + 8deg));
+  }
+}
+
+@utility shard-drift {
+  animation: shard-drift var(--shard-duration, 16s) ease-in-out infinite;
+}
+
+/**
+ * ผิวการ์ดที่เอียงตามเมาส์ พร้อมแสงสะท้อน
+ *
+ * แสงอยู่ที่ ::after ของ "ตัวครอบ" ไม่ใช่ในการ์ด เพราะการ์ดมี backdrop-filter
+ * ซึ่งจะกลืนชั้นแสงเข้าไปเป็นส่วนหนึ่งของสิ่งที่มันเบลอ แทนที่จะเป็นแสงที่ตกลงบนผิว
+ */
+@utility tilt-surface {
+  position: relative;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: var(--radius-card);
+    opacity: 0;
+    transition: opacity 0.35s ease-out;
+    background: radial-gradient(
+      circle at var(--mx, 50%) var(--my, 50%),
+      oklch(100% 0 0 / 20%),
+      transparent 55%
+    );
+  }
+
+  &:hover::after {
+    opacity: 1;
+  }
+}
+
+/* แสงสะท้อนสีขาวบนพื้นขาวอ่านเป็นคราบสกปรก ไม่ใช่แสง — ธีมสว่างต้องเบาลงมาก */
+:root[data-theme="light"] .tilt-surface::after {
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 50%),
+    oklch(100% 0 0 / 55%),
+    transparent 50%
+  );
+  mix-blend-mode: overlay;
+}
+
 /* ---------- พื้นผิว ---------- */
 
 @utility glass {
@@ -445,5 +597,14 @@
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
+  }
+
+  /**
+   * กฎข้างบนปิดแค่ animation กับ transition แต่ tilt เป็น transform ที่ JS เขียนค้างไว้
+   * ต้องล้างทิ้งอีกชั้น ไม่งั้นหน้าจะค้างเอียงอยู่อย่างนั้นสำหรับคนที่ขอลดการเคลื่อนไหว
+   */
+  [data-tilt],
+  .scene-tilt {
+    transform: none !important;
   }
 }

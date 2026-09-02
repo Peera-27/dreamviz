@@ -3,6 +3,7 @@ import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Reveal } from "@/components/ui/reveal";
+import { Tilt } from "@/components/ui/tilt";
 
 export const metadata: Metadata = {
   title: "เกี่ยวกับโครงการ",
@@ -88,21 +89,25 @@ export default function AboutPage() {
           {FLOW.map((item, index) => (
             <li key={item.title}>
               <Reveal delay={index * 0.08} className="h-full">
-                <Card interactive className="h-full">
-                  <div
-                    aria-hidden
-                    className="border-glass-line bg-glass mb-4 grid h-10 w-10 place-items-center rounded-xl border"
-                  >
-                    {item.icon}
-                  </div>
-                  <p className="text-ink-subtle text-sm tabular-nums">
-                    ขั้นที่ {index + 1}
-                  </p>
-                  <h3 className="text-ink mt-1 font-semibold">{item.title}</h3>
-                  <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
-                    {item.desc}
-                  </p>
-                </Card>
+                <Tilt>
+                  <Card interactive className="h-full">
+                    <div
+                      aria-hidden
+                      className="border-glass-line bg-glass mb-4 grid h-10 w-10 place-items-center rounded-xl border"
+                    >
+                      {item.icon}
+                    </div>
+                    <p className="text-ink-subtle text-sm tabular-nums">
+                      ขั้นที่ {index + 1}
+                    </p>
+                    <h3 className="text-ink mt-1 font-semibold">
+                      {item.title}
+                    </h3>
+                    <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
+                      {item.desc}
+                    </p>
+                  </Card>
+                </Tilt>
               </Reveal>
             </li>
           ))}

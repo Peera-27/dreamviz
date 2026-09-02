@@ -4,6 +4,7 @@ import { HomeHero } from "@/components/home/home-hero";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Reveal } from "@/components/ui/reveal";
+import { Tilt } from "@/components/ui/tilt";
 import type { DreamAnalysis } from "@/lib/schemas/dream";
 
 const STEPS = [
@@ -96,18 +97,27 @@ export default function HomePage() {
           {STEPS.map((item, index) => (
             <li key={item.step}>
               <Reveal delay={index * 0.1} className="h-full">
-                <Card interactive className="h-full">
-                  <span
-                    aria-hidden
-                    className="text-aurora block text-3xl font-bold"
-                  >
-                    {item.step}
-                  </span>
-                  <h3 className="text-ink mt-3 font-semibold">{item.title}</h3>
-                  <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
-                    {item.desc}
-                  </p>
-                </Card>
+                {/**
+                 * เอียงได้เฉพาะการ์ดที่ไม่ต้องอ่านนาน
+                 * สมุดบันทึกกับผลวิเคราะห์จงใจไม่ใส่ — คนกำลังอ่านเนื้อหาจริงจัง
+                 * ตัวหนังสือที่ขยับตอนอ่านคือสิ่งกวน ไม่ใช่ลูกเล่น
+                 */}
+                <Tilt>
+                  <Card interactive className="h-full">
+                    <span
+                      aria-hidden
+                      className="text-aurora block text-3xl font-bold"
+                    >
+                      {item.step}
+                    </span>
+                    <h3 className="text-ink mt-3 font-semibold">
+                      {item.title}
+                    </h3>
+                    <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
+                      {item.desc}
+                    </p>
+                  </Card>
+                </Tilt>
               </Reveal>
             </li>
           ))}
@@ -140,18 +150,22 @@ export default function HomePage() {
         <div className="grid gap-5 sm:grid-cols-2">
           {FEATURES.map((feature, index) => (
             <Reveal key={feature.title} delay={index * 0.08}>
-              <Card interactive className="h-full">
-                <div
-                  aria-hidden
-                  className="border-glass-line bg-glass grid h-11 w-11 place-items-center rounded-2xl border text-lg"
-                >
-                  {feature.icon}
-                </div>
-                <h3 className="text-ink mt-4 font-semibold">{feature.title}</h3>
-                <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
-                  {feature.desc}
-                </p>
-              </Card>
+              <Tilt>
+                <Card interactive className="h-full">
+                  <div
+                    aria-hidden
+                    className="border-glass-line bg-glass grid h-11 w-11 place-items-center rounded-2xl border text-lg"
+                  >
+                    {feature.icon}
+                  </div>
+                  <h3 className="text-ink mt-4 font-semibold">
+                    {feature.title}
+                  </h3>
+                  <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
+                    {feature.desc}
+                  </p>
+                </Card>
+              </Tilt>
             </Reveal>
           ))}
         </div>
@@ -160,21 +174,24 @@ export default function HomePage() {
       {/* ---------- ปิดท้าย ---------- */}
       <section className="pt-12 pb-4">
         <Reveal>
-          <Card tone="accent" padding="lg" className="text-center">
-            <h2 className="text-ink text-2xl font-bold sm:text-3xl">
-              พร้อมเล่าความฝันแรกหรือยัง
-            </h2>
-            <p className="text-ink-muted mx-auto mt-3 max-w-lg leading-relaxed">
-              ใช้เวลาไม่ถึงหนึ่งนาที
-              และไม่มีใครเห็นสิ่งที่คุณเขียนนอกจากตัวคุณเอง
-            </p>
-            <Link
-              href="/analyze"
-              className={buttonClasses({ size: "lg", className: "mt-8" })}
-            >
-              <span aria-hidden>✦</span> เริ่มเลย
-            </Link>
-          </Card>
+          {/* ใบใหญ่กว่าเพื่อนมาก เอียงแรงเท่าการ์ดเล็กจะเวียนหัว จึงลดลงครึ่งหนึ่ง */}
+          <Tilt max={5}>
+            <Card tone="accent" padding="lg" className="text-center">
+              <h2 className="text-ink text-2xl font-bold sm:text-3xl">
+                พร้อมเล่าความฝันแรกหรือยัง
+              </h2>
+              <p className="text-ink-muted mx-auto mt-3 max-w-lg leading-relaxed">
+                ใช้เวลาไม่ถึงหนึ่งนาที
+                และไม่มีใครเห็นสิ่งที่คุณเขียนนอกจากตัวคุณเอง
+              </p>
+              <Link
+                href="/analyze"
+                className={buttonClasses({ size: "lg", className: "mt-8" })}
+              >
+                <span aria-hidden>✦</span> เริ่มเลย
+              </Link>
+            </Card>
+          </Tilt>
         </Reveal>
       </section>
     </main>
