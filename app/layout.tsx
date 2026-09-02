@@ -22,12 +22,12 @@ export default function RootLayout({
   return (
     <html lang="th">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-slate-50 text-slate-800`}
+        className={`${geistSans.variable} ${geistMono.variable} bg-slate-50 text-slate-800 antialiased`}
       >
         {/* Navbar */}
-        <header className="bg-[#0f1115] border-b border-white/10">
-          <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-            <span className="font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+        <header className="border-b border-white/10 bg-[#0f1115]">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
+            <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text font-bold text-transparent">
               DreamViz AI
             </span>
             <nav className="flex gap-6 text-sm text-white">

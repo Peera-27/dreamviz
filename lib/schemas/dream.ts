@@ -1,0 +1,148 @@
+import { z } from "zod";
+
+/**
+ * Schema กลางของ DreamViz — เป็น single source of truth ที่ใช้ร่วมกัน 3 ที่:
+ *   1. responseSchema ที่ส่งให้โมเดล AI
+ *   2. ตรวจผลลัพธ์ที่ API ส่งกลับมาให้หน้าเว็บ
+ *   3. ตรวจข้อมูลที่อ่านออกมาจาก localStorage
+ * แก้ที่นี่ที่เดียว แล้วอีกสามที่จะขยับตามทันที
+ */
+
+export const MOODS = [
+  "calm",
+  "anxious",
+  "sad",
+  "joyful",
+  "confused",
+  "fearful",
+] as const;
+
+export type Mood = (typeof MOODS)[number];
+
+export const MOOD_LABELS: Record<Mood, string> = {
+  calm: "สงบ",
+  anxious: "กังวล",
+  sad: "เศร้า",
+  joyful: "สดใส",
+  confused: "สับสน",
+  fearful: "หวาดกลัว",
+};
+
+export const EmotionSchema = z.object({
+  name: z.string().min(1).max(40),
+  intensity: z.number().min(0).max(1),
+});
+
+export const SymbolSchema = z.object({
+  symbol: z.string().min(1).max(60),
+  meaning: z.string().min(1).max(300),
+});
+
+export const DreamAnalysisSchema = z.object({
+  insight: z.string().min(1),
+  stressLevel: z.number().int().min(1).max(10),
+  /**
+   * ฟิลด์ตั้งแต่ mood ลงไปเป็นของใหม่ใน v2 จึงต้อง optional/default ไว้
+   * เพื่อให้บันทึกเก่าที่ผู้ใช้มีอยู่แล้ว parse ผ่าน ไม่ใช่ถูกทิ้ง
+   * mood จงใจไม่ใส่ default เพราะการเดาอารมณ์ให้บันทึกเก่าคือการกุข้อมูล
+   */
+  mood: z.enum(MOODS).optional(),
+  emotions: z.array(EmotionSchema).max(5).default([]),
+  symbols: z.array(SymbolSchema).max(5).default([]),
+  themes: z.array(z.string().min(1).max(40)).max(4).default([]),
+  suggestion: z.string().default(""),
+});
+
+export type DreamAnalysis = z.infer<typeof DreamAnalysisSchema>;
+
+export const CURRENT_SCHEMA_VERSION = 2;
+
+const isoDate = z
+  .string()
+  .refine(
+    (v) => !Number.isNaN(Date.parse(v)),
+    "createdAt ไม่ใช่วันที่ที่ถูกต้อง",
+  );
+
+export const DreamEntrySchema = z.object({
+  id: z.string().min(1),
+  createdAt: isoDate,
+  dreamText: z.string().min(1),
+  analysis: DreamAnalysisSchema,
+  schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
+});
+
+export type DreamEntry = z.infer<typeof DreamEntrySchema>;
+
+/** รูปแบบที่แอปเวอร์ชันก่อนหน้าเขียนลง localStorage คีย์ "dream_history" */
+export const LegacyDreamEntryV1Schema = z.object({
+  id: z.union([z.number(), z.string()]),
+  date: z.string().optional(),
+  dreamText: z.string().min(1),
+  insight: z.string().min(1),
+  stressLevel: z.coerce.number(),
+});
+
+export const AnalyzeRequestSchema = z.object({
+  dreamText: z
+    .string()
+    .trim()
+    .min(10, "เล่าความฝันเพิ่มอีกนิดนะ อย่างน้อย 10 ตัวอักษร")
+    .max(4000, "ความฝันยาวเกินไป (จำกัด 4,000 ตัวอักษร)"),
+});
+
+export type AnalyzeRequest = z.infer<typeof AnalyzeRequestSchema>;
+
+export const API_ERROR_CODES = [
+  "INVALID_INPUT",
+  "RATE_LIMITED",
+  "AI_UNAVAILABLE",
+  "PARSE_FAILED",
+] as const;
+
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+
+export const ApiErrorSchema = z.object({
+  code: z.enum(API_ERROR_CODES),
+  error: z.string(),
+});
+
+export type ApiError = z.infer<typeof ApiErrorSchema>;
+
+const clamp = (n: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, n));
+
+/**
+ * แปลงบันทึกรูปแบบเก่า (v1) ให้เป็น DreamEntry
+ * v1 เก็บ date เป็นสตริง toLocaleString("th-TH") ซึ่งเป็น พ.ศ. และ parse กลับไม่ได้จริง
+ * แต่ v1 ใช้ Date.now() เป็น id พอดี จึงกู้เวลาจริงคืนมาจาก id ได้
+ */
+export function migrateLegacyEntry(raw: unknown): DreamEntry | null {
+  const parsed = LegacyDreamEntryV1Schema.safeParse(raw);
+  if (!parsed.success) return null;
+
+  const legacy = parsed.data;
+  const ms = Number(legacy.id);
+  const usable = Number.isFinite(ms) && ms > 0 && ms < 8.64e15;
+
+  const analysis = DreamAnalysisSchema.safeParse({
+    insight: legacy.insight,
+    stressLevel: clamp(Math.round(legacy.stressLevel) || 1, 1, 10),
+  });
+  if (!analysis.success) return null;
+
+  return {
+    id: String(legacy.id),
+    createdAt: new Date(usable ? ms : Date.now()).toISOString(),
+    dreamText: legacy.dreamText,
+    analysis: analysis.data,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+  };
+}
+
+/** รับข้อมูลดิบหนึ่งชิ้นจากที่เก็บ แล้วคืน DreamEntry ไม่ว่าจะเป็นรูปแบบ v1 หรือ v2 */
+export function parseStoredEntry(raw: unknown): DreamEntry | null {
+  const current = DreamEntrySchema.safeParse(raw);
+  if (current.success) return current.data;
+  return migrateLegacyEntry(raw);
+}
