@@ -1,72 +1,96 @@
 import { NextResponse } from "next/server";
-import { GoogleGenerativeAI, SchemaType } from "@google/generative-ai";
+import { createGeminiAnalyzer } from "@/lib/ai/gemini";
+import {
+  AiParseError,
+  AiUnavailableError,
+  type DreamAnalyzer,
+} from "@/lib/ai/provider";
+import { createRateLimiter, getClientKey } from "@/lib/rate-limit";
+import {
+  AnalyzeRequestSchema,
+  type ApiError,
+  type ApiErrorCode,
+} from "@/lib/schemas/dream";
 
-const SYSTEM_PROMPT = `คุณคือผู้ช่วยวิเคราะห์ความฝันที่อบอุ่นและเข้าใจความรู้สึกคน
-วิเคราะห์ความฝันที่ผู้ใช้เล่ามา แล้วตอบกลับเป็นภาษาไทยเสมอ
+export const runtime = "nodejs";
+export const maxDuration = 30;
 
-- insight: คำวิเคราะห์ความฝัน สื่อถึงอารมณ์และสิ่งที่อาจสะท้อนจากจิตใต้สำนึก
-  เขียนให้อ่านง่าย เป็นกันเอง ความยาวประมาณ 3-5 ประโยค
-- stressLevel: ระดับความเครียดที่ประเมินได้จากความฝัน เป็นตัวเลข 1-10
-  (1 = ผ่อนคลายมาก, 10 = เครียดหนักมาก)
+const limiter = createRateLimiter({
+  limit: Number(process.env.ANALYZE_RATE_LIMIT ?? 10),
+  windowMs: 60_000,
+});
 
-ห้ามวินิจฉัยโรคหรือให้คำแนะนำทางการแพทย์`;
+/** สร้าง analyzer ครั้งแรกที่ใช้ แล้วใช้ซ้ำ — ไม่สร้างตอน import เพื่อไม่ให้ build ล้มเมื่อยังไม่มีคีย์ */
+let analyzer: DreamAnalyzer | null = null;
+function getAnalyzer(): DreamAnalyzer {
+  analyzer ??= createGeminiAnalyzer();
+  return analyzer;
+}
+
+const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
+  INVALID_INPUT: 400,
+  RATE_LIMITED: 429,
+  AI_UNAVAILABLE: 503,
+  PARSE_FAILED: 502,
+};
+
+function fail(code: ApiErrorCode, error: string, headers?: HeadersInit) {
+  const body: ApiError = { code, error };
+  return NextResponse.json(body, { status: STATUS_BY_CODE[code], headers });
+}
 
 export async function POST(req: Request) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    console.error("ยังไม่ได้ตั้งค่า GEMINI_API_KEY");
-    return NextResponse.json(
-      { error: "ยังไม่ได้ตั้งค่า GEMINI_API_KEY บนเซิร์ฟเวอร์" },
-      { status: 500 },
+  // เช็กโควตาก่อนอ่าน body เพื่อไม่ให้ยิงรัวๆ มากินงานเซิร์ฟเวอร์ตั้งแต่แรก
+  const decision = limiter.check(getClientKey(req));
+  if (!decision.allowed) {
+    return fail(
+      "RATE_LIMITED",
+      `ขอวิเคราะห์ถี่เกินไป ลองใหม่ในอีก ${decision.retryAfterSeconds} วินาที`,
+      { "Retry-After": String(decision.retryAfterSeconds) },
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await req.json();
+  } catch {
+    return fail("INVALID_INPUT", "รูปแบบคำขอไม่ถูกต้อง");
+  }
+
+  const parsed = AnalyzeRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return fail(
+      "INVALID_INPUT",
+      parsed.error.issues[0]?.message ?? "ข้อมูลที่ส่งมาไม่ถูกต้อง",
     );
   }
 
   try {
-    const { dreamText } = await req.json();
+    const analysis = await getAnalyzer().analyze(
+      parsed.data.dreamText,
+      req.signal,
+    );
+    return NextResponse.json(analysis);
+  } catch (error) {
+    // จงใจไม่ log ตัวข้อความความฝัน เพราะเป็นข้อมูลอ่อนไหวของผู้ใช้
+    if (error instanceof AiParseError) {
+      console.error("[analyze] ผลลัพธ์จากโมเดลผิดรูปแบบ:", error.message);
+      return fail("PARSE_FAILED", "ผลวิเคราะห์ที่ได้ผิดรูปแบบ ลองใหม่อีกครั้ง");
+    }
 
-    if (typeof dreamText !== "string" || !dreamText.trim()) {
-      return NextResponse.json(
-        { error: "กรุณาเล่าความฝันของคุณก่อน" },
-        { status: 400 },
+    if (error instanceof AiUnavailableError) {
+      // ข้อความจริงเก็บไว้ใน log เท่านั้น ไม่ส่งรายละเอียดการตั้งค่าเซิร์ฟเวอร์ออกไป
+      console.error("[analyze] เรียกโมเดลไม่สำเร็จ:", error.message);
+      return fail(
+        "AI_UNAVAILABLE",
+        "ตอนนี้ระบบวิเคราะห์ไม่พร้อมใช้งาน ลองใหม่อีกครั้งนะ",
       );
     }
 
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({
-      model: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
-      systemInstruction: SYSTEM_PROMPT,
-      generationConfig: {
-        // บังคับให้ตอบเป็น JSON ตามรูปแบบที่หน้า /analyze ใช้
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: SchemaType.OBJECT,
-          properties: {
-            insight: {
-              type: SchemaType.STRING,
-              description: "คำวิเคราะห์ความฝันเป็นภาษาไทย 3-5 ประโยค",
-            },
-            stressLevel: {
-              type: SchemaType.INTEGER,
-              description: "ระดับความเครียด 1-10",
-            },
-          },
-          required: ["insight", "stressLevel"],
-        },
-      },
-    });
-
-    const result = await model.generateContent(dreamText);
-    const data = JSON.parse(result.response.text());
-
-    return NextResponse.json({
-      insight: String(data.insight ?? ""),
-      stressLevel: Math.min(10, Math.max(1, Number(data.stressLevel) || 1)),
-    });
-  } catch (error) {
-    console.error(error);
-    return NextResponse.json(
-      { error: "วิเคราะห์ความฝันไม่สำเร็จ ลองใหม่อีกครั้ง" },
-      { status: 500 },
+    console.error(
+      "[analyze] ข้อผิดพลาดที่ไม่คาดคิด:",
+      error instanceof Error ? error.name : "unknown",
     );
+    return fail("AI_UNAVAILABLE", "วิเคราะห์ความฝันไม่สำเร็จ ลองใหม่อีกครั้ง");
   }
 }

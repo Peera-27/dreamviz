@@ -28,29 +28,76 @@ export const MOOD_LABELS: Record<Mood, string> = {
   fearful: "หวาดกลัว",
 };
 
+/**
+ * คำอธิบายใน .describe() ไม่ได้มีไว้ให้คนอ่านอย่างเดียว
+ * แต่ถูกแปลงเป็น description ใน JSON Schema ที่ส่งให้โมเดลด้วย
+ * เขียนที่นี่ที่เดียว โมเดลกับ validator จึงเข้าใจตรงกันเสมอ
+ */
 export const EmotionSchema = z.object({
-  name: z.string().min(1).max(40),
-  intensity: z.number().min(0).max(1),
+  name: z
+    .string()
+    .min(1)
+    .max(40)
+    .describe("ชื่ออารมณ์เป็นภาษาไทย เช่น กังวล คิดถึง โล่งใจ"),
+  intensity: z.number().min(0).max(1).describe("ความเข้มของอารมณ์ 0 ถึง 1"),
 });
 
 export const SymbolSchema = z.object({
-  symbol: z.string().min(1).max(60),
-  meaning: z.string().min(1).max(300),
+  symbol: z
+    .string()
+    .min(1)
+    .max(60)
+    .describe("สัญลักษณ์ที่ปรากฏในความฝัน เช่น น้ำ การตกจากที่สูง"),
+  meaning: z
+    .string()
+    .min(1)
+    .max(300)
+    .describe("ความหมายเชิงจิตวิทยาของสัญลักษณ์นั้น เป็นภาษาไทย"),
 });
 
 export const DreamAnalysisSchema = z.object({
-  insight: z.string().min(1),
-  stressLevel: z.number().int().min(1).max(10),
+  insight: z
+    .string()
+    .min(1)
+    .describe(
+      "คำวิเคราะห์ความฝันเป็นภาษาไทย ความยาว 3-5 ประโยค อ่านง่ายและเป็นกันเอง",
+    ),
+  stressLevel: z
+    .number()
+    .int()
+    .min(1)
+    .max(10)
+    .describe(
+      "ระดับความเครียดที่ประเมินจากความฝัน 1 = ผ่อนคลายมาก 10 = เครียดหนักมาก",
+    ),
   /**
    * ฟิลด์ตั้งแต่ mood ลงไปเป็นของใหม่ใน v2 จึงต้อง optional/default ไว้
    * เพื่อให้บันทึกเก่าที่ผู้ใช้มีอยู่แล้ว parse ผ่าน ไม่ใช่ถูกทิ้ง
    * mood จงใจไม่ใส่ default เพราะการเดาอารมณ์ให้บันทึกเก่าคือการกุข้อมูล
+   * (ตอนขอผลจากโมเดลจะบังคับให้ mood เป็น required อีกที ดู lib/ai/schema.ts)
    */
-  mood: z.enum(MOODS).optional(),
-  emotions: z.array(EmotionSchema).max(5).default([]),
-  symbols: z.array(SymbolSchema).max(5).default([]),
-  themes: z.array(z.string().min(1).max(40)).max(4).default([]),
-  suggestion: z.string().default(""),
+  mood: z.enum(MOODS).optional().describe("อารมณ์โดยรวมของความฝัน"),
+  emotions: z
+    .array(EmotionSchema)
+    .max(5)
+    .default([])
+    .describe("อารมณ์เด่นที่พบในความฝัน มากที่สุด 5 รายการ"),
+  symbols: z
+    .array(SymbolSchema)
+    .max(5)
+    .default([])
+    .describe("สัญลักษณ์เด่นในความฝันพร้อมความหมาย มากที่สุด 5 รายการ"),
+  themes: z
+    .array(z.string().min(1).max(40))
+    .max(4)
+    .default([])
+    .describe("ธีมหรือแก่นของความฝันเป็นวลีสั้นภาษาไทย มากที่สุด 4 รายการ"),
+  suggestion: z
+    .string()
+    .default("")
+    .describe(
+      "ข้อแนะนำดูแลใจแบบทำได้จริง 1-2 ประโยค ห้ามวินิจฉัยโรคหรือให้คำแนะนำทางการแพทย์",
+    ),
 });
 
 export type DreamAnalysis = z.infer<typeof DreamAnalysisSchema>;
