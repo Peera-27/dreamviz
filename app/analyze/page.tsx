@@ -1,7 +1,7 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnalysisResult } from "@/components/dream/analysis-result";
 import { DreamComposer } from "@/components/dream/dream-composer";
 import { HistoryActions } from "@/components/dream/history-actions";
@@ -11,11 +11,11 @@ import { StressTrend } from "@/components/dream/stress-trend";
 import { SupportNotice } from "@/components/dream/support-notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { JournalIcon } from "@/components/dream/journal-icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stat } from "@/components/ui/stat";
 import { useDreamHistory } from "@/hooks/use-dream-history";
 import { MOOD_META } from "@/lib/dream/mood";
-import { EASE_OUT } from "@/lib/motion";
 import { dailyStressSeries, moodBreakdown } from "@/lib/dream/stats";
 import { stressTone } from "@/lib/dream/stress";
 import {
@@ -26,6 +26,8 @@ import {
 } from "@/lib/schemas/dream";
 
 export default function AnalyzePage() {
+  const [view, setView] = useState<"write" | "history" | "insights">("write");
+  const [query, setQuery] = useState("");
   const [dream, setDream] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<DreamAnalysis | null>(null);
@@ -39,6 +41,16 @@ export default function AnalyzePage() {
 
   const resultRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (loading || (!result && !error)) return;
+    const panel = resultRef.current;
+    panel?.focus({ preventScroll: true });
+    panel?.scrollIntoView({
+      behavior: reduced ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [loading, result, error, reduced]);
 
   const {
     entries,
@@ -60,7 +72,7 @@ export default function AnalyzePage() {
   }, [moods]);
 
   const analyzeDream = async () => {
-    if (!dream.trim()) return;
+    if (loading || !dream.trim()) return;
     setLoading(true);
     setResult(null);
     setError(null);
@@ -74,7 +86,11 @@ export default function AnalyzePage() {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data?.error ?? "วิเคราะห์ความฝันไม่สำเร็จ ลองใหม่อีกครั้ง");
+        setError(
+          typeof data?.error === "string"
+            ? data.error
+            : "วิเคราะห์ความฝันไม่สำเร็จ ลองใหม่อีกครั้ง",
+        );
         return;
       }
 
@@ -87,13 +103,6 @@ export default function AnalyzePage() {
       }
 
       setResult(parsed.data);
-      // ผลลัพธ์โผล่ใต้กล่องเขียนซึ่งอาจอยู่พ้นจอไปแล้ว พาสายตาลงไปหาให้เลย
-      requestAnimationFrame(() =>
-        resultRef.current?.scrollIntoView({
-          behavior: reduced ? "auto" : "smooth",
-          block: "nearest",
-        }),
-      );
     } catch {
       setError("เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้งนะ");
     } finally {
@@ -116,147 +125,132 @@ export default function AnalyzePage() {
    */
   const handleDreamChange = (value: string) => {
     setDream(value);
+    setResult(null);
+    setError(null);
     if (saved) setSaved(false);
   };
 
+  const filteredEntries = entries.filter((entry) =>
+    entry.dreamText
+      .toLocaleLowerCase()
+      .includes(query.trim().toLocaleLowerCase()),
+  );
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
-      <header className="mb-8">
-        <p className="text-ink-subtle text-sm font-semibold tracking-[0.2em] uppercase">
-          Dream Journal
-        </p>
-        <h1 className="text-ink mt-2 text-3xl font-bold sm:text-4xl">
-          วิเคราะห์<span className="text-aurora">ความฝัน</span>
-        </h1>
-        <p className="text-ink-muted mt-2 max-w-2xl leading-relaxed">
-          เล่าสิ่งที่ฝันเมื่อคืนด้วยการพิมพ์หรือพูด
-          แล้วดูว่ามันสะท้อนอารมณ์อะไรของคุณอยู่
-        </p>
+    <main className="journal-page">
+      <header className="journal-header">
+        <div>
+          <p className="journal-eyebrow">YOUR PERSONAL DREAM SPACE</p>
+          <h1>
+            สมุดความฝัน<span>ของคุณ</span>
+          </h1>
+          <p>เก็บเรื่องราวของค่ำคืน เพื่อเข้าใจตัวเองในทุกเช้า</p>
+        </div>
+        <div className="journal-header-mark" aria-hidden="true">
+          <JournalIcon name="moon" />
+          <span>
+            one dream
+            <br />
+            at a time.
+          </span>
+        </div>
       </header>
-
-      {/* แถบสถิติขึ้นเมื่อมีบันทึกแล้วเท่านั้น ตัวเลขศูนย์เรียงกันสามช่องไม่ได้บอกอะไรใคร */}
-      {entries.length > 0 && (
-        <Card className="mb-8 grid grid-cols-2 gap-6 sm:grid-cols-3">
-          <Stat
-            label="ความเครียดเฉลี่ย"
-            value={average ?? "—"}
-            unit="/10"
-            tone={average === null ? "neutral" : stressTone(average)}
-          />
-          <Stat label="บันทึกทั้งหมด" value={entries.length} unit="ครั้ง" />
-          <div className="col-span-2 sm:col-span-1">
-            <Stat
-              label="อารมณ์ที่พบบ่อย"
-              value={
-                topMood
-                  ? `${MOOD_META[topMood].icon} ${MOOD_LABELS[topMood]}`
-                  : "—"
-              }
-              tone={topMood ? MOOD_META[topMood].tone : "neutral"}
-            />
-          </div>
-        </Card>
-      )}
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:gap-8">
-        {/* --- ซ้าย: กล่องเล่าความฝันและผลลัพธ์ --- */}
-        <div className="space-y-6 lg:col-span-2">
-          {showSupport && <SupportNotice />}
-
-          <DreamComposer
-            value={dream}
-            onChange={handleDreamChange}
-            onSubmit={analyzeDream}
-            loading={loading}
-          />
-
-          <AnimatePresence>
-            {saved && (
-              <motion.p
-                role="status"
-                initial={reduced ? false : { opacity: 0, y: -10, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.35, ease: EASE_OUT }}
-                className="border-calm/40 bg-calm/12 text-calm rounded-card flex items-center gap-3 border px-5 py-4 font-medium"
-              >
-                {/* เครื่องหมายถูกวาดตัวเองทีละเส้น อ่านได้ว่า "เพิ่งเสร็จเดี๋ยวนี้" ไม่ใช่ไอคอนที่อยู่มาก่อนแล้ว */}
-                <motion.svg
-                  aria-hidden
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5 shrink-0"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <motion.path
-                    d="M4 12.5 L9.5 18 L20 6.5"
-                    initial={reduced ? false : { pathLength: 0 }}
-                    animate={{ pathLength: 1 }}
-                    transition={{ duration: 0.45, delay: 0.15, ease: EASE_OUT }}
-                  />
-                </motion.svg>
-                บันทึกลงสมุดแล้ว ดูย้อนหลังได้ในสมุดบันทึก
-              </motion.p>
-            )}
-          </AnimatePresence>
-
-          <div ref={resultRef} className="scroll-mt-24 space-y-6">
-            <AnimatePresence>
-              {error && (
-                <motion.div
-                  role="alert"
-                  /* สั่นซ้ายขวาเบาๆ ครั้งเดียว บอกว่ามีอะไรผิดพลาดโดยไม่ต้องอ่านให้จบก่อน */
-                  initial={
-                    reduced ? false : { opacity: 0, x: [0, -8, 8, -5, 5, 0] }
-                  }
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: EASE_OUT }}
-                  className="border-alert/40 bg-alert/10 text-alert rounded-card border p-4 text-sm"
-                >
-                  {error}
-                </motion.div>
+      <nav className="journal-switcher" aria-label="มุมมองสมุดความฝัน">
+        <div>
+          {(
+            [
+              { id: "write", label: "เขียนความฝัน", icon: "pen" },
+              { id: "history", label: "บันทึกของฉัน", icon: "book" },
+              { id: "insights", label: "ภาพรวมอารมณ์", icon: "chart" },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={view === item.id}
+              disabled={loading}
+              onClick={() => setView(item.id)}
+            >
+              <JournalIcon name={item.icon} />
+              {item.label}
+              {item.id === "history" && (
+                <span className="journal-count">{entries.length}</span>
               )}
-            </AnimatePresence>
-
-            {loading && (
-              <Card aria-hidden>
-                {/**
-                 * โครงร่างจำลองหน้าตาของผลจริงไว้ล่วงหน้า: หัวข้อ → ย่อหน้า → ป้าย
-                 * พอผลมาถึงจึงไม่มีการกระโดดของ layout เพราะที่ทางถูกจองไว้แล้ว
-                 */}
-                <div className="flex items-center justify-between gap-4">
-                  <Skeleton className="h-6 w-44" />
-                  <Skeleton className="h-14 w-24 rounded-2xl" />
-                </div>
-                <div className="mt-6 space-y-2.5">
-                  <Skeleton className="h-4 w-full" />
-                  <Skeleton className="h-4 w-11/12" />
-                  <Skeleton className="h-4 w-4/6" />
-                </div>
-                <div className="mt-6 flex gap-2">
-                  <Skeleton pill className="h-7 w-24" />
-                  <Skeleton pill className="h-7 w-20" />
-                  <Skeleton pill className="h-7 w-16" />
-                </div>
-                <div className="mt-6 space-y-3">
-                  <Skeleton className="h-2.5 w-full rounded-full" />
-                  <Skeleton className="h-2.5 w-4/5 rounded-full" />
-                </div>
-              </Card>
+            </button>
+          ))}
+        </div>
+        <span className="journal-local">
+          <JournalIcon name="lock" />
+          บันทึกในเบราว์เซอร์นี้
+        </span>
+      </nav>
+      {showSupport && (
+        <div className="mb-6">
+          <SupportNotice />
+        </div>
+      )}
+      {view === "write" && (
+        <div className="journal-writing-layout">
+          <div className="min-w-0">
+            {saved && (
+              <div className="journal-saved" role="status">
+                <span>✓ บันทึกความฝันเรียบร้อยแล้ว</span>
+                <button type="button" onClick={() => setView("history")}>
+                  เปิดสมุดบันทึก →
+                </button>
+              </div>
             )}
-
-            <AnimatePresence>
-              {result && (
-                <motion.div
-                  initial={reduced ? false : { opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.45, ease: EASE_OUT }}
+            <DreamComposer
+              value={dream}
+              onChange={handleDreamChange}
+              onSubmit={analyzeDream}
+              loading={loading}
+            />
+            <div
+              ref={resultRef}
+              tabIndex={-1}
+              aria-label="สถานะและผลวิเคราะห์ความฝัน"
+              className="journal-result"
+              aria-busy={loading}
+            >
+              {error && (
+                <div
+                  role="alert"
+                  className="border-alert/30 bg-alert/10 text-alert rounded-xl border p-5"
                 >
+                  <p>{error}</p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    className="mt-4"
+                    onClick={analyzeDream}
+                    disabled={loading}
+                  >
+                    ลองวิเคราะห์อีกครั้ง
+                  </Button>
+                </div>
+              )}
+              {loading && (
+                <Card>
+                  <p
+                    role="status"
+                    className="text-accent mb-5 flex items-center gap-3"
+                  >
+                    <JournalIcon name="spark" />
+                    กำลังอ่านเรื่องราวในความฝันของคุณ…
+                  </p>
+                  <div aria-hidden="true" className="space-y-3">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-5/6" />
+                    <Skeleton className="h-4 w-3/4" />
+                  </div>
+                </Card>
+              )}
+              {result && (
+                <section aria-label="ผลวิเคราะห์ความฝัน">
+                  <div className="journal-result-title">
+                    <JournalIcon name="spark" />
+                    <h2>สิ่งที่ความฝันอาจกำลังบอกคุณ</h2>
+                  </div>
                   <AnalysisResult
                     analysis={result}
                     actions={
@@ -266,54 +260,189 @@ export default function AnalyzePage() {
                           size="sm"
                           onClick={() => setResult(null)}
                         >
-                          ทิ้งผลนี้
+                          ปิดผลวิเคราะห์
                         </Button>
                         <Button size="sm" onClick={saveToHistory}>
-                          <span aria-hidden>💾</span> บันทึกลงสมุด
+                          <JournalIcon name="book" />
+                          บันทึกลงสมุด
                         </Button>
                       </>
                     }
                   />
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-
-        {/* --- ขวา: ภาพรวมและสมุดบันทึกย้อนหลัง --- */}
-        <div className="space-y-6 lg:col-span-1">
-          {entries.length > 0 && (
-            <Card className="space-y-6">
-              <StressTrend series={series} />
-              <MoodBreakdown counts={moods} />
-            </Card>
-          )}
-
-          <section className="space-y-4">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-ink flex items-center gap-2 text-lg font-bold">
-                <span aria-hidden>📚</span> สมุดบันทึก
-              </h2>
-              {entries.length > 0 && (
-                <span className="text-ink-subtle text-sm tabular-nums">
-                  {entries.length} รายการ
-                </span>
+                </section>
               )}
             </div>
-
+          </div>
+          <aside className="journal-companion" aria-label="คำแนะนำการเขียน">
+            <div className="journal-night-card">
+              <div className="journal-orbit" aria-hidden="true">
+                <i />
+                <JournalIcon name="moon" />
+                <span>✧</span>
+              </div>
+              <p className="journal-eyebrow">A MOMENT FOR YOURSELF</p>
+              <h2>
+                ให้ใจได้เล่า
+                <br />
+                ในพื้นที่ของคุณ
+              </h2>
+              <p>
+                ไม่ต้องรีบหาคำตอบ
+                <br />
+                แค่ค่อย ๆ นึกถึงสิ่งที่ยังจำได้
+              </p>
+            </div>
+            <div className="journal-writing-tips">
+              <h2>เริ่มเล่าจากตรงไหนดี?</h2>
+              <ol>
+                <li>
+                  <span>01</span>
+                  <div>
+                    <strong>คุณอยู่ที่ไหน</strong>
+                    <p>สถานที่ คน หรือภาพที่จำได้ชัดที่สุด</p>
+                  </div>
+                </li>
+                <li>
+                  <span>02</span>
+                  <div>
+                    <strong>มีอะไรเกิดขึ้น</strong>
+                    <p>เล่าตามที่นึกได้ ไม่ต้องเรียงลำดับ</p>
+                  </div>
+                </li>
+                <li>
+                  <span>03</span>
+                  <div>
+                    <strong>ตื่นมาแล้วรู้สึกอย่างไร</strong>
+                    <p>บางครั้งความรู้สึกก็สำคัญกว่ารายละเอียด</p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+            <p className="journal-privacy">
+              <JournalIcon name="lock" />
+              <span>
+                เมื่อกดวิเคราะห์ ข้อความจะถูกส่งให้ AI ประมวลผล
+                ส่วนบันทึกที่คุณเลือกเก็บจะอยู่ในเบราว์เซอร์นี้
+              </span>
+            </p>
+          </aside>
+        </div>
+      )}
+      {view === "history" && (
+        <section className="journal-library" aria-labelledby="library-title">
+          <div className="journal-section-heading">
+            <div>
+              <p className="journal-eyebrow">YOUR COLLECTION</p>
+              <h2 id="library-title">เรื่องราวที่เก็บไว้</h2>
+              <p>กลับมาอ่านความฝัน และความรู้สึกในวันนั้นอีกครั้ง</p>
+            </div>
+            <Button onClick={() => setView("write")}>
+              <JournalIcon name="pen" />
+              {dream ? "กลับไปเขียนต่อ" : "เขียนความฝันใหม่"}
+            </Button>
+          </div>
+          <div className="journal-library-tools">
+            <label className="journal-search">
+              <JournalIcon name="search" />
+              <span className="sr-only">ค้นหาความฝัน</span>
+              <input
+                type="search"
+                placeholder="ค้นหาจากเรื่องราวในฝัน…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
             <HistoryActions
               count={entries.length}
               exportJson={exportJson}
               importJson={importJson}
               onClear={clearAll}
             />
-
-            <div className="custom-scrollbar max-h-[75vh] overflow-y-auto pr-1">
-              <HistoryList entries={entries} onRemove={removeEntry} />
+          </div>
+          {entries.length > 0 && (
+            <p className="journal-collection-count" role="status">
+              {query.trim()
+                ? `พบ ${filteredEntries.length} จาก ${entries.length} บันทึก`
+                : `${entries.length} เรื่องราวในสมุดของคุณ`}
+            </p>
+          )}
+          {entries.length > 0 && filteredEntries.length === 0 ? (
+            <div className="journal-empty">
+              <JournalIcon name="search" />
+              <h3>ยังไม่พบความฝันที่ตรงกัน</h3>
+              <p>ลองคำค้นอื่น หรือกลับไปดูบันทึกทั้งหมด</p>
+              <Button variant="secondary" onClick={() => setQuery("")}>
+                ล้างคำค้น
+              </Button>
             </div>
-          </section>
-        </div>
-      </div>
+          ) : (
+            <HistoryList entries={filteredEntries} onRemove={removeEntry} />
+          )}
+        </section>
+      )}
+      {view === "insights" && (
+        <section className="journal-insights" aria-labelledby="insights-title">
+          <div className="journal-section-heading">
+            <div>
+              <p className="journal-eyebrow">THE BIGGER PICTURE</p>
+              <h2 id="insights-title">ค่อย ๆ มองเห็นใจตัวเอง</h2>
+              <p>สำรวจอารมณ์จากความฝันที่คุณบันทึกไว้</p>
+            </div>
+          </div>
+          {entries.length ? (
+            <>
+              <div className="journal-stats">
+                <Card>
+                  <Stat
+                    label="ความเครียดเฉลี่ย"
+                    value={average ?? "—"}
+                    unit="/10"
+                    tone={average === null ? "neutral" : stressTone(average)}
+                  />
+                </Card>
+                <Card>
+                  <Stat
+                    label="ความฝันที่บันทึก"
+                    value={entries.length}
+                    unit="ครั้ง"
+                  />
+                </Card>
+                <Card>
+                  <Stat
+                    label="อารมณ์ที่พบบ่อย"
+                    value={topMood ? MOOD_LABELS[topMood] : "—"}
+                    tone={topMood ? MOOD_META[topMood].tone : "neutral"}
+                  />
+                </Card>
+              </div>
+              <div className="journal-charts">
+                <Card>
+                  <StressTrend series={series} />
+                </Card>
+                <Card>
+                  <MoodBreakdown counts={moods} />
+                </Card>
+              </div>
+              <p className="journal-insight-note">
+                แนวโน้มนี้มาจากการประเมินเบื้องต้นของ AI
+                ไม่ใช่การวินิจฉัยสุขภาพจิต
+              </p>
+            </>
+          ) : (
+            <div className="journal-empty">
+              <JournalIcon name="chart" />
+              <h3>ทุกความฝันช่วยเติมภาพให้ชัดขึ้น</h3>
+              <p>
+                วิเคราะห์และบันทึกความฝันแรก
+                แล้วกลับมาดูภาพรวมอารมณ์ของคุณที่นี่
+              </p>
+              <Button onClick={() => setView("write")}>
+                เริ่มเขียนความฝัน <JournalIcon name="arrow" />
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
     </main>
   );
 }

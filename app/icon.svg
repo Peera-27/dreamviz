@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="DreamViz AI">
+  <defs>
+    <linearGradient id="spark" x1="16" y1="2" x2="16" y2="30" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e1d4f6" />
+      <stop offset="1" stop-color="#ad91dc" />
+    </linearGradient>
+    <radialGradient id="glow" cx="16" cy="15" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7c5cf0" stop-opacity="0.45" />
+      <stop offset="1" stop-color="#7c5cf0" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="32" height="32" rx="8" fill="#090b18" />
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#bba4e5" stroke-opacity="0.22" />
+  <circle cx="16" cy="15" r="14" fill="url(#glow)" />
+
+  <path
+    d="M16 2.5C17.5 10.4 21.6 14.5 29.5 16 21.6 17.5 17.5 21.6 16 29.5 14.5 21.6 10.4 17.5 2.5 16 10.4 14.5 14.5 10.4 16 2.5Z"
+    fill="url(#spark)"
+  />
+</svg>

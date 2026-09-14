@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
+import { Eyebrow } from "@/components/ui/ornament";
 import { Reveal } from "@/components/ui/reveal";
 
 export const metadata: Metadata = {
@@ -30,20 +31,16 @@ function initial(fullName: string): string {
 
 export default function ContactPage() {
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-16 sm:px-6 sm:py-20">
+    <main className="information-page mx-auto w-full max-w-5xl px-4 py-24 sm:px-6 sm:py-32">
       <header className="text-center">
-        <p className="text-ink-subtle text-sm font-semibold tracking-[0.2em] uppercase">
-          Team
-        </p>
-        <h1 className="text-ink mt-3 text-3xl font-bold sm:text-4xl">
-          ผู้<span className="text-aurora">จัดทำ</span>
-        </h1>
+        <Eyebrow>Team</Eyebrow>
+        <h1 className="text-aurora mt-7 text-4xl sm:text-5xl">ผู้จัดทำ</h1>
         <p className="text-ink-muted mt-4">
           โครงการ DreamViz AI · จัดทำเพื่อการศึกษา
         </p>
       </header>
 
-      <div className="mt-14 grid gap-5 md:grid-cols-2">
+      <div className="mt-16 grid gap-5 md:grid-cols-2">
         {AUTHORS.map((author, index) => (
           <Reveal key={author.studentId} delay={index * 0.1}>
             <Card interactive className="h-full text-center">
@@ -54,9 +51,7 @@ export default function ContactPage() {
                 {initial(author.name)}
               </div>
 
-              <h2 className="text-ink mt-5 text-lg font-semibold">
-                {author.name}
-              </h2>
+              <h2 className="text-ink mt-6 text-xl">{author.name}</h2>
 
               <dl className="mt-5 space-y-3 text-sm">
                 <div>

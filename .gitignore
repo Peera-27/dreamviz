@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# ไฟล์มีเดียต้นฉบับ (ดิบ/ยังไม่ได้บีบอัด) — ใช้ตอนทำงานเท่านั้น ไม่ต้องขึ้น repo
+/asset/

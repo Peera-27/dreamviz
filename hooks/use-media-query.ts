@@ -6,7 +6,7 @@ import { useCallback, useSyncExternalStore } from "react";
  * อ่านผลของ media query แบบ reactive
  *
  * ใช้ useSyncExternalStore แทน useEffect + setState ตามแพตเทิร์นเดียวกับ
- * lib/storage/history-store.ts และ lib/theme.ts — matchMedia คือ state ที่อยู่นอก React
+ * lib/storage/history-store.ts — matchMedia คือ state ที่อยู่นอก React
  * ถ้าไปอ่านใน effect แล้ว setState จะเกิด render ซ้อนทุกครั้งที่โหลดหน้า
  * และ React 19 ก็เตือนเรื่องนี้ตรงๆ
  *

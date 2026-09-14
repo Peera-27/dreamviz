@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans_Thai } from "next/font/google";
+import { Noto_Sans_Thai_Looped } from "next/font/google";
 import { AuroraBackground } from "@/components/layout/aurora-background";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { PageTransition } from "@/components/layout/page-transition";
-import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-/**
- * Geist ไม่มี glyph ภาษาไทย ข้อความไทยทั้งเว็บจึงตกไปใช้ฟอนต์ระบบ
- * เปลี่ยนมาใช้ IBM Plex Sans Thai ที่ครอบคลุมทั้งไทยและละตินในตระกูลเดียวกัน
- */
-const plexThai = IBM_Plex_Sans_Thai({
-  variable: "--font-plex-thai",
+const notoThaiLooped = Noto_Sans_Thai_Looped({
+  variable: "--font-noto-thai-looped",
   subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
 });
 
@@ -33,14 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    /**
-     * suppressHydrationWarning จำเป็นตรงนี้ที่เดียว เพราะสคริปต์ข้างล่างเขียน
-     * data-theme ลง <html> ก่อน React จะ hydrate — ฝั่งเซิร์ฟเวอร์จึงไม่มีทางรู้ค่านี้ล่วงหน้า
-     */
-    <html lang="th" className={plexThai.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
+    <html lang="th" className={notoThaiLooped.variable}>
       <body className="flex min-h-screen flex-col antialiased">
         <AuroraBackground />
 

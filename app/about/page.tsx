@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Eyebrow, SectionHeading } from "@/components/ui/ornament";
 import { Reveal } from "@/components/ui/reveal";
 import { Tilt } from "@/components/ui/tilt";
 
@@ -59,13 +60,11 @@ const CAUTIONS = [
 
 export default function AboutPage() {
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
+    <main className="information-page mx-auto w-full max-w-6xl px-4 py-24 sm:px-6 sm:py-32">
       <section className="mx-auto max-w-3xl text-center">
-        <p className="text-ink-subtle text-sm font-semibold tracking-[0.2em] uppercase">
-          About
-        </p>
-        <h1 className="text-ink mt-3 text-3xl font-bold sm:text-4xl">
-          เกี่ยวกับ<span className="text-aurora">โครงการ</span>
+        <Eyebrow>About</Eyebrow>
+        <h1 className="text-aurora mt-7 text-4xl sm:text-5xl">
+          เกี่ยวกับโครงการ
         </h1>
         <p className="text-ink-muted mt-5 leading-loose">
           DreamViz จัดทำขึ้นเป็นส่วนหนึ่งของรายวิชา
@@ -75,17 +74,16 @@ export default function AboutPage() {
       </section>
 
       {/* ---------- การทำงานของระบบ ---------- */}
-      <section className="mt-20">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <h2 className="text-ink text-2xl font-bold sm:text-3xl">
-            ระบบทำงานยังไง
-          </h2>
-          <p className="text-ink-muted mt-3 leading-relaxed">
-            ตั้งแต่ผู้ใช้กดวิเคราะห์ จนผลมาโผล่บนหน้าจอ มีสี่ขั้นตอน
-          </p>
+      <section className="mt-28">
+        <Reveal>
+          <SectionHeading
+            eyebrow="Pipeline"
+            title="ระบบทำงานยังไง"
+            description="ตั้งแต่ผู้ใช้กดวิเคราะห์ จนผลมาโผล่บนหน้าจอ มีสี่ขั้นตอน"
+          />
         </Reveal>
 
-        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FLOW.map((item, index) => (
             <li key={item.title}>
               <Reveal delay={index * 0.08} className="h-full">
@@ -100,9 +98,7 @@ export default function AboutPage() {
                     <p className="text-ink-subtle text-sm tabular-nums">
                       ขั้นที่ {index + 1}
                     </p>
-                    <h3 className="text-ink mt-1 font-semibold">
-                      {item.title}
-                    </h3>
+                    <h3 className="text-ink mt-2 text-lg">{item.title}</h3>
                     <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
                       {item.desc}
                     </p>
@@ -115,14 +111,12 @@ export default function AboutPage() {
       </section>
 
       {/* ---------- ข้อดี / ข้อควรระวัง ---------- */}
-      <section className="mt-20">
+      <section className="mt-28">
         <Reveal>
-          <h2 className="text-ink text-center text-2xl font-bold sm:text-3xl">
-            ข้อดีและข้อจำกัด
-          </h2>
+          <SectionHeading eyebrow="Trade-offs" title="ข้อดีและข้อจำกัด" />
         </Reveal>
 
-        <div className="mt-10 grid gap-5 md:grid-cols-2">
+        <div className="mt-16 grid gap-5 md:grid-cols-2">
           <Reveal>
             <Card interactive className="h-full">
               <h3 className="text-calm flex items-center gap-2 font-semibold">
@@ -162,15 +156,13 @@ export default function AboutPage() {
       </section>
 
       {/* ---------- เทคโนโลยีที่ใช้ ---------- */}
-      <section className="mt-20">
+      <section className="mt-28">
         <Reveal>
-          <h2 className="text-ink text-center text-2xl font-bold sm:text-3xl">
-            เทคโนโลยีที่ใช้
-          </h2>
+          <SectionHeading eyebrow="Stack" title="เทคโนโลยีที่ใช้" />
         </Reveal>
 
         <Reveal delay={0.1}>
-          <Card padding="none" className="mt-10">
+          <Card padding="none" className="mt-16">
             <dl className="divide-glass-line divide-y">
               {STACK.map((tech) => (
                 <div
@@ -187,10 +179,10 @@ export default function AboutPage() {
       </section>
 
       {/* ---------- ปิดท้าย ---------- */}
-      <section className="mt-20">
+      <section className="mt-28">
         <Reveal>
           <Card tone="accent" padding="lg" className="text-center">
-            <h2 className="text-ink text-xl font-bold sm:text-2xl">
+            <h2 className="text-aurora text-2xl sm:text-3xl">
               อยากลองดูว่ามันตีความยังไง
             </h2>
             <p className="text-ink-muted mx-auto mt-3 max-w-md text-[0.95rem] leading-loose">
