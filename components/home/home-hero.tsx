@@ -8,6 +8,7 @@ import {
 } from "framer-motion";
 import { useRef } from "react";
 import { EASE_OUT } from "@/lib/motion";
+import { LoopVideo } from "@/components/layout/page-hero";
 
 /**
  * ฮีโร่แบบชื่อหนัง: คลิปเต็มจอ ชื่อแบรนด์วางบนขอบล่างกว้างจากขอบถึงขอบ
@@ -39,15 +40,7 @@ export function HomeHero() {
         aria-hidden="true"
       >
         {!reduced && (
-          <video
-            src="/star-trails.mp4"
-            poster="/star-trails-poster.jpg"
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-          />
+          <LoopVideo src="/video/moon" poster="/video/moon-poster.jpg" />
         )}
       </motion.div>
       <div className="lux-hero-scrim" />

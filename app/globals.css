@@ -634,7 +634,7 @@
   height: 100svh;
   min-height: 600px;
   overflow: hidden;
-  background: var(--color-canvas) url("/hero-poster.jpg") center / cover;
+  background: var(--color-canvas) url("/video/moon-poster.jpg") center / cover;
 }
 .lux-hero-media {
   position: absolute;
@@ -1090,7 +1090,8 @@
 }
 .footer-credits {
   margin-top: 6px;
-  font-size: 12px;
+  max-width: 75ch;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--color-ink-subtle);
   opacity: 0.7;

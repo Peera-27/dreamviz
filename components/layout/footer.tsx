@@ -44,15 +44,19 @@ export function Footer() {
           <a href="https://commons.wikimedia.org/wiki/File:Air_traffic_in_the_Swiss_night_sky_as_seen_from_Oeschinensee_Video_by_Giles_Laurent.webm">
             CC BY-SA 4.0
           </a>
-          , Johann Mynhardt{" "}
-          <a href="https://commons.wikimedia.org/wiki/File:Clouds_over_full_moon_at_night_(Free_HD_stock_video).webm">
+          , ESO{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Panning_across_the_Orion_Nebula.webm">
+            CC BY 4.0
+          </a>
+          , Horváth Csaba{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Perseid_shower_of_2023.webm">
             CC BY 3.0
           </a>
-          , Eric Kilby{" "}
-          <a href="https://commons.wikimedia.org/wiki/File:Monument_Valley_Star_Trails_(Video).webm">
-            CC BY-SA 2.0
+          , Wikideas1{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Moon_360_animation_4k.webm">
+            CC0
           </a>{" "}
-          (เล่นไป-กลับ)
+          (ตัดย่อและทำให้วนต่อเนื่อง)
         </p>
       </div>
     </footer>

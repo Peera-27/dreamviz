@@ -65,8 +65,8 @@ export default function AboutPage() {
             ไม่ใช่บริการทางการแพทย์
           </>
         }
-        video="/dream-scroll.mp4"
-        image="/dream-scroll-poster.jpg"
+        video="/video/orion"
+        image="/video/orion-poster.jpg"
       />
 
       {/* ---------- การทำงานของระบบ ---------- */}

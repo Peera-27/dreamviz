@@ -6,7 +6,7 @@ export interface PageHeroProps {
   lead: ReactNode;
   /** ข้อความเล็กมุมขวา ซ่อนบนมือถือ */
   aside?: ReactNode;
-  /** คลิปวนเงียบ ใช้ image เป็นเฟรมแรก */
+  /** คลิปวนเงียบ ใส่ชื่อฐาน เช่น "/video/tree" (ต้องมี -4k.mp4 และ -1080.mp4) ใช้ image เป็นเฟรมแรก */
   video?: string;
   /** ภาพนิ่ง หรือเฟรมแรกของคลิป */
   image: string;
@@ -17,6 +17,27 @@ export interface PageHeroProps {
   mono?: boolean;
   /** เตี้ยลงสำหรับหน้าที่ต้องถึงเครื่องมือเร็ว */
   compact?: boolean;
+}
+
+/**
+ * คลิปพื้นหลังวนเงียบ: จอกว้างตั้งแต่ 1024px ได้ไฟล์ 4K มือถือได้ 1080p
+ * เบราว์เซอร์จะเลือก <source> ตัวแรกที่ media ตรง
+ */
+export function LoopVideo({ src, poster }: { src: string; poster: string }) {
+  return (
+    <video
+      poster={poster}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      aria-hidden="true"
+    >
+      <source src={`${src}-4k.mp4`} type="video/mp4" media="(min-width: 1024px)" />
+      <source src={`${src}-1080.mp4`} type="video/mp4" />
+    </video>
+  );
 }
 
 /**
@@ -48,17 +69,7 @@ export function PageHero({
           sizes="100vw"
           style={{ objectPosition: position }}
         />
-        {video && (
-          <video
-            src={video}
-            poster={image}
-            autoPlay
-            muted
-            loop
-            playsInline
-            aria-hidden="true"
-          />
-        )}
+        {video && <LoopVideo src={video} poster={image} />}
       </div>
       <div className="page-hero-scrim" />
       <div className="page-hero-copy">

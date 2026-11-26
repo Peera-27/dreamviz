@@ -151,8 +151,8 @@ export default function AnalyzePage() {
             บันทึกอยู่ในเบราว์เซอร์ของคุณ
           </>
         }
-        video="/hero.mp4"
-        image="/hero-poster.jpg"
+        video="/video/milkyway"
+        image="/video/milkyway-poster.jpg"
         position="50% 40%"
       />
       <div className="journal-page">

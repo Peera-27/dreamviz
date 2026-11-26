@@ -35,9 +35,8 @@ export default function ContactPage() {
             ของแต่ละคนด้านล่าง
           </>
         }
-        video="/moon-clouds.mp4"
-        image="/moon-clouds-poster.jpg"
-        position="62% 45%"
+        video="/video/perseid"
+        image="/video/perseid-poster.jpg"
       />
 
       <section className="lux-team" aria-labelledby="team-title">
