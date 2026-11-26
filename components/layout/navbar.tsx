@@ -14,17 +14,8 @@ export function Navbar() {
   return (
     <header className="site-nav">
       <div className="site-nav-inner">
-        <Link
-          href="/"
-          onClick={() => setOpen(false)}
-          className="flex items-center gap-2"
-        >
-          <span className="brand-mark" aria-hidden>
-            ✧
-          </span>
-          <span className="brand-name">
-            DreamViz<small>AI</small>
-          </span>
+        <Link href="/" onClick={() => setOpen(false)} className="brand-name">
+          DreamViz
         </Link>
         <nav aria-label="เมนูหลัก" className="desktop-links">
           {LINKS.map((link) => (
@@ -38,18 +29,17 @@ export function Navbar() {
           ))}
         </nav>
         <div className="flex items-center gap-3">
-          <Link href="/analyze" className="nav-start">
-            เริ่มสำรวจ ↗
+          <Link href="/analyze" className="lux-button nav-start">
+            เริ่มบันทึก
           </Link>
           <button
             type="button"
-            className="grid h-10 w-10 place-items-center md:hidden"
+            className="min-h-11 px-2 text-[15px] md:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
-            aria-label={open ? "ปิดเมนู" : "เปิดเมนู"}
           >
-            {open ? "✕" : "☰"}
+            {open ? "ปิด" : "เมนู"}
           </button>
         </div>
       </div>

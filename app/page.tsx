@@ -1,140 +1,172 @@
-﻿import Link from "next/link";
+﻿import Image from "next/image";
+import Link from "next/link";
+import { ClosingCall } from "@/components/layout/closing-call";
 import { HomeHero } from "@/components/home/home-hero";
+import { SampleReadings } from "@/components/home/sample-readings";
 import { Reveal } from "@/components/ui/reveal";
-const STEPS = [
-  [
-    "01",
-    "เริ่มจากสิ่งที่จำได้",
-    "เล่าความฝัน",
-    "พิมพ์หรือพูดเป็นภาษาไทย จะเป็นเรื่องราวยาว ๆ หรือเพียงภาพที่ติดอยู่ในใจ ก็เริ่มต้นได้",
-  ],
-  [
-    "02",
-    "มองลึกลงไปอีกนิด",
-    "สำรวจความหมาย",
-    "AI ช่วยอ่านสัญลักษณ์ สะท้อนอารมณ์ และประเมินความเครียดเบื้องต้นจากเรื่องราวของคุณ",
-  ],
-  [
-    "03",
-    "ค่อย ๆ รู้จักตัวเอง",
-    "เชื่อมโยงแต่ละคืน",
-    "เก็บความฝันไว้ในสมุดบันทึก แล้วดูแนวโน้มอารมณ์ย้อนหลังในพื้นที่ส่วนตัวของคุณ",
-  ],
+
+const FACTS = [
+  ["พิมพ์หรือพูด", "เล่าเป็นภาษาไทยได้ทั้งสองทาง ไม่ต้องเรียบเรียงให้สวย"],
+  ["ไม่ต้องสมัคร", "เปิดหน้าแล้วเริ่มเขียนได้ทันที ไม่มีบัญชีให้จำ"],
+  ["อยู่ในเครื่องคุณ", "สมุดบันทึกเก็บไว้ในเบราว์เซอร์ของคุณเอง"],
+  ["ระดับ 1 ถึง 10", "ความเครียดที่ AI ประเมินจากความฝันแต่ละคืน"],
 ];
+
+const RITUAL = [
+  {
+    when: "ตอนตื่น",
+    rows: [
+      ["เล่าความฝันที่ยังจำได้", "พิมพ์หรือพูด"],
+      ["เลือกคำใบ้ถ้ายังเริ่มไม่ถูก", "ไม่บังคับ"],
+    ],
+  },
+  {
+    when: "เมื่อกดวิเคราะห์",
+    rows: [
+      ["บทอ่านความฝัน", "3–5 ประโยค"],
+      ["สัญลักษณ์เด่นพร้อมความหมาย", "สูงสุด 5"],
+      ["อารมณ์เด่นและความเข้ม", "สูงสุด 5"],
+      ["ระดับความเครียด", "1–10"],
+    ],
+  },
+  {
+    when: "หลายคืนต่อมา",
+    rows: [
+      ["แนวโน้มความเครียดรายวัน", "กราฟ"],
+      ["สัดส่วนอารมณ์ของทุกคืน", "สรุป"],
+    ],
+  },
+];
+
 export default function HomePage() {
   return (
-    <main className="editorial-home">
+    <main className="lux-home">
       <HomeHero />
-      <section id="discover" className="discovery-section editorial-container">
-        <Reveal>
-          <p className="editorial-label">01 / THE IDEA</p>
-          <div className="intro-grid">
-            <h2>
-              บางครั้ง ใจก็เล่าเรื่อง
+
+      <section className="lux-intro" aria-labelledby="intro-title">
+        <div className="lux-intro-top">
+          <Reveal className="lux-intro-head">
+            <h2 id="intro-title">
+              ใจเล่าเรื่อง
               <br />
-              ผ่าน<span>ความฝัน</span>
+              ผ่านความฝัน
             </h2>
-            <div>
-              <p>
-                ภาพที่เลือนราง ความรู้สึกที่ยังค้างอยู่
-                หรือเรื่องราวที่อธิบายไม่ถูก
-                ทุกอย่างอาจเป็นจุดเริ่มต้นของการเข้าใจตัวเอง
-              </p>
-              <p className="text-ink-subtle mt-5">
-                DreamViz คือพื้นที่เล็ก ๆ ให้คุณหยุดฟัง บันทึก
-                และสำรวจความฝันด้วยความช่วยเหลือจาก AI
-              </p>
-              <Link className="text-link" href="/about">
-                ทำความรู้จัก DreamViz ↗
-              </Link>
-            </div>
-          </div>
-        </Reveal>
-      </section>
-      <section className="journey-section editorial-container">
-        <div className="section-caption">
-          <p className="editorial-label">02 / YOUR JOURNEY</p>
-          <span>สามก้าวเล็ก ๆ สู่โลกข้างใน</span>
+          </Reveal>
+          <Reveal delay={0.08} className="lux-intro-note">
+            <p>
+              ภาพที่เลือนราง ความรู้สึกที่ยังค้างอยู่ตอนตื่น
+              หรือเรื่องที่อธิบายไม่ถูก DreamViz เป็นที่ให้คุณจดมันไว้ก่อนจะลืม
+              แล้วค่อยมองหาความหมายไปด้วยกัน
+            </p>
+            <Link className="text-link" href="/about">
+              ทำความรู้จัก DreamViz <span aria-hidden="true">→</span>
+            </Link>
+          </Reveal>
         </div>
-        <div className="journey-grid">
-          {STEPS.map(([number, eyebrow, title, description]) => (
-            <Reveal key={number}>
-              <article className="journey-card">
-                <span className="journey-number">{number}</span>
-                <div className={`crystal-symbol crystal-${number}`} aria-hidden>
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <p className="editorial-label">{eyebrow}</p>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </article>
+
+        <dl className="lux-facts">
+          {FACTS.map(([fact, note], i) => (
+            <Reveal key={fact} delay={i * 0.08}>
+              <dt>
+                <strong>{fact}</strong>
+              </dt>
+              <dd>
+                <span>{note}</span>
+              </dd>
             </Reveal>
           ))}
+        </dl>
+
+        <div className="lux-intro-plate">
+          <Reveal className="lux-intro-quote">
+            <blockquote>
+              ความฝันมักจางไปเร็วหลังลืมตา จดไว้ตอนที่ยังจำได้
+              จะเก็บรายละเอียดได้มากที่สุด
+            </blockquote>
+          </Reveal>
+          <Reveal delay={0.1} className="lux-figure lux-intro-figure">
+            <figure>
+              <div className="lux-crop-wide">
+                <Image
+                  src="/archive/closed-eyes.jpg"
+                  alt="ภาพพิมพ์หินใบหน้าหญิงหลับตา"
+                  width={1889}
+                  height={2250}
+                  sizes="(max-width: 767px) 100vw, 42vw"
+                />
+              </div>
+              <figcaption>Closed Eyes, Odilon Redon, 1890</figcaption>
+            </figure>
+          </Reveal>
         </div>
       </section>
-      <section className="dream-example editorial-container">
-        <Reveal>
-          <div className="example-grid">
-            <div>
-              <p className="editorial-label">03 / A GLIMPSE INSIDE</p>
-              <h2>
-                จากภาพในฝัน
-                <br />
-                สู่ความรู้สึกที่<span>มองเห็น</span>
-              </h2>
-              <p className="text-ink-muted leading-loose">
-                ไม่จำเป็นต้องเข้าใจทุกอย่างในทันที
-                <br />
-                แค่เริ่มสังเกตว่าใจคุณกำลังรู้สึกอะไร
-              </p>
-              <Link href="/analyze" className="text-link">
-                ลองสำรวจความฝันของคุณ ↗
-              </Link>
+
+      <section className="lux-ritual" aria-labelledby="ritual-title">
+        <div className="lux-ritual-text">
+          <Reveal>
+            <h2 id="ritual-title">หนึ่งคืน หนึ่งบันทึก</h2>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <p>
+              ใช้เวลาไม่กี่นาทีตอนเช้า เล่าสิ่งที่จำได้
+              แล้วรับบทอ่านที่ช่วยให้มองเห็นว่าใจกำลังรู้สึกอะไร
+              ยิ่งบันทึกหลายคืน ภาพรวมก็ยิ่งชัด
+            </p>
+          </Reveal>
+          <Reveal delay={0.16} className="lux-figure">
+            <figure>
+              <div className="lux-crop-tall">
+                <Image
+                  src="/archive/sleep-of-reason.jpg"
+                  alt="ภาพพิมพ์กัดกรดชายหลับฟุบบนโต๊ะ รายล้อมด้วยนกฮูกและค้างคาว"
+                  width={1920}
+                  height={2904}
+                  sizes="360px"
+                />
+              </div>
+              <figcaption>
+                The Sleep of Reason Produces Monsters, Goya, 1799
+              </figcaption>
+            </figure>
+          </Reveal>
+        </div>
+
+        <Reveal delay={0.1} className="lux-slip">
+          <p className="lux-slip-title">สมุดความฝันของคุณ</p>
+          <p>สิ่งที่เกิดขึ้นในหนึ่งบันทึก</p>
+          {RITUAL.map((group) => (
+            <div key={group.when}>
+              <h3>{group.when}</h3>
+              <ul>
+                {group.rows.map(([what, value]) => (
+                  <li key={what}>
+                    <span>{what}</span>
+                    <span>{value}</span>
+                  </li>
+                ))}
+              </ul>
             </div>
-            <div className="dream-preview">
-              <div className="preview-heading">
-                <span>✧ DREAM JOURNAL</span>
-                <span>ตัวอย่างประกอบ</span>
-              </div>
-              <blockquote>
-                “ฝันว่าบินอยู่เหนือเมือง
-                <br />
-                ตอนที่ฟ้ากำลังจะสาง”
-              </blockquote>
-              <div className="preview-tags">
-                <span>อิสระ</span>
-                <span>ความหวัง</span>
-                <span>การเริ่มต้น</span>
-              </div>
-              <p>
-                การบินอาจสะท้อนความปรารถนาที่จะก้าวข้ามข้อจำกัด
-                และเปิดพื้นที่ให้กับสิ่งใหม่ในชีวิต
-              </p>
-              <div className="preview-foot">
-                ตัวอย่างที่เขียนขึ้นเพื่อแสดงรูปแบบผลลัพธ์
-              </div>
-            </div>
-          </div>
-        </Reveal>
-      </section>
-      <section className="closing-section">
-        <Reveal>
-          <p className="editorial-label">EVERY DREAM IS A NEW BEGINNING</p>
-          <h2>
-            เมื่อคืนนี้
-            <br />
-            <span>คุณฝันถึงอะไร</span>
-          </h2>
-          <Link className="dream-cta" href="/analyze">
-            เริ่มบันทึกความฝัน <span aria-hidden>↗</span>
-          </Link>
-          <p className="text-ink-subtle mt-6 text-sm">
-            บันทึกอยู่ในเบราว์เซอร์ของคุณ · ข้อความถูกส่งให้ AI เมื่อกดวิเคราะห์
+          ))}
+          <p className="lux-slip-total">
+            <span>สมุดที่อ่านย้อนได้</span>
+            <span>ส่วนตัว</span>
           </p>
         </Reveal>
       </section>
+
+      <SampleReadings />
+
+      <ClosingCall
+        title={
+          <>
+            เมื่อคืนนี้
+            <br />
+            คุณฝันถึงอะไร
+          </>
+        }
+      >
+        เขียนไว้ก่อนที่มันจะจางไป ไม่ต้องสมัคร และไม่ต้องรู้ว่ามันแปลว่าอะไร
+      </ClosingCall>
     </main>
   );
 }

@@ -13,7 +13,19 @@ const paths = {
   lock: "M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5V10Zm7 4v3",
   search: "m16 16 5 5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z",
   arrow: "M4 12h16m-6-6 6 6-6 6",
+  shield:
+    "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Zm-3.5 9 2.5 2.5 4.5-5",
+  phone:
+    "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z",
+  wave: "M2 9q2.5-3 5 0t5 0 5 0 5 0M2 15q2.5-3 5 0t5 0 5 0 5 0",
+  swirl: "M13 11a1.5 1.5 0 1 0-2 1.5A4 4 0 1 0 15 9a6 6 0 1 0-7 9.5",
+  rain: "M7 15a4 4 0 1 1 .9-7.9A5 5 0 0 1 17.6 9 3 3 0 0 1 17 15H7Zm1 3-1 3m5-3-1 3m5-3-1 3",
+  wind: "M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7",
+  flame:
+    "M12 3c3 4 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5Z",
 };
+
+export type JournalIconName = keyof typeof paths;
 export function JournalIcon({
   name,
   ...props

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { JournalIcon } from "@/components/dream/journal-icon";
 import { MOOD_META } from "@/lib/dream/mood";
 import { EASE_OUT, slideInItem, staggerContainer } from "@/lib/motion";
 import { MOOD_LABELS, MOODS } from "@/lib/schemas/dream";
@@ -46,7 +47,10 @@ export function MoodBreakdown({ counts }: { counts: Record<string, number> }) {
             className="flex items-center gap-3"
           >
             <span className="text-ink-muted flex w-24 shrink-0 items-center gap-1.5 text-sm">
-              <span aria-hidden>{MOOD_META[mood].icon}</span>
+              <JournalIcon
+                name={MOOD_META[mood].icon}
+                className="h-4 w-4 shrink-0"
+              />
               {MOOD_LABELS[mood]}
             </span>
 

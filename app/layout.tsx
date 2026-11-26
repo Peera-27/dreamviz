@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
-import { Noto_Sans_Thai_Looped } from "next/font/google";
-import { AuroraBackground } from "@/components/layout/aurora-background";
+import { IBM_Plex_Sans_Thai } from "next/font/google";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
 import { PageTransition } from "@/components/layout/page-transition";
 import "./globals.css";
 
-const notoThaiLooped = Noto_Sans_Thai_Looped({
-  variable: "--font-noto-thai-looped",
+// ไทยแบบไม่มีหัว อ่านง่ายและดูทันสมัย ใช้ตระกูลเดียวทั้งเนื้อความและหัวเรื่อง
+const plexThai = IBM_Plex_Sans_Thai({
+  variable: "--font-plex-thai",
   subsets: ["thai", "latin"],
   weight: ["300", "400", "500", "600", "700"],
   display: "swap",
@@ -28,10 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="th" className={notoThaiLooped.variable}>
+    <html lang="th" className={plexThai.variable}>
       <body className="flex min-h-screen flex-col antialiased">
-        <AuroraBackground />
-
         {/* ทางลัดสำหรับคนที่ใช้คีย์บอร์ด จะได้ไม่ต้องไล่ผ่านเมนูทุกครั้งที่เปลี่ยนหน้า */}
         <a
           href="#main"

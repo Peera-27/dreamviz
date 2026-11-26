@@ -1,31 +1,22 @@
 ﻿import Link from "next/link";
+
 export function Footer() {
   return (
     <footer className="site-footer">
-      <div className="site-footer-inner">
-        <div className="footer-top">
-          <div>
-            <Link href="/" className="brand-name">
-              ✧ DreamViz
-            </Link>
-            <p className="text-ink-subtle mt-3 text-xs">
-              พื้นที่เล็ก ๆ สำหรับโลกข้างในของคุณ
-            </p>
-          </div>
-          <nav className="footer-links" aria-label="ลิงก์ท้ายเว็บ">
-            <Link href="/analyze">สมุดความฝัน ↗</Link>
-            <Link href="/about">เกี่ยวกับโครงการ</Link>
-            <Link href="/contact">ผู้จัดทำ</Link>
-          </nav>
+      <div className="footer-cols">
+        <div>
+          <p>DreamViz</p>
+          <p>สมุดบันทึกความฝันที่มี AI ช่วยอ่าน จัดทำเพื่อการศึกษา</p>
         </div>
-        <div className="footer-fineprint">
-          <p className="max-w-xl">
-            จัดทำเพื่อการศึกษา · ผลวิเคราะห์จาก AI เป็นการประเมินเบื้องต้น
-            ไม่สามารถใช้แทนการวินิจฉัยของแพทย์หรือผู้เชี่ยวชาญด้านสุขภาพจิตได้
-          </p>
+        <nav aria-label="ลิงก์ท้ายเว็บ">
+          <p>เมนู</p>
+          <Link href="/analyze">สมุดความฝัน</Link>
+          <Link href="/about">เกี่ยวกับโครงการ</Link>
+          <Link href="/contact">ผู้จัดทำ</Link>
+        </nav>
+        <div>
+          <p>ถ้ารู้สึกว่ารับมือไม่ไหว</p>
           <p>
-            หากรู้สึกว่ารับมือไม่ไหว
-            <br />
             สายด่วนสุขภาพจิต{" "}
             <a
               href="tel:1323"
@@ -36,6 +27,33 @@ export function Footer() {
             ตลอด 24 ชั่วโมง
           </p>
         </div>
+      </div>
+      <div />
+      <div>
+        <p className="footer-wordmark" aria-hidden="true">
+          DreamViz
+        </p>
+        <p className="footer-legal">
+          ผลวิเคราะห์จาก AI เป็นการประเมินเบื้องต้น
+          ไม่สามารถใช้แทนการวินิจฉัยของแพทย์หรือผู้เชี่ยวชาญด้านสุขภาพจิตได้
+        </p>
+        {/* เครดิตยังต้องอยู่บนหน้า (CC BY / BY-SA บังคับ) แต่ไม่ต้องเด่น */}
+        <p className="footer-credits">
+          ภาพ: Redon, Goya, Fuseli, Draper, แผนที่ดาว Rijksmuseum (สาธารณสมบัติ)
+          · วิดีโอ: Giles Laurent{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Air_traffic_in_the_Swiss_night_sky_as_seen_from_Oeschinensee_Video_by_Giles_Laurent.webm">
+            CC BY-SA 4.0
+          </a>
+          , Johann Mynhardt{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Clouds_over_full_moon_at_night_(Free_HD_stock_video).webm">
+            CC BY 3.0
+          </a>
+          , Eric Kilby{" "}
+          <a href="https://commons.wikimedia.org/wiki/File:Monument_Valley_Star_Trails_(Video).webm">
+            CC BY-SA 2.0
+          </a>{" "}
+          (เล่นไป-กลับ)
+        </p>
       </div>
     </footer>
   );

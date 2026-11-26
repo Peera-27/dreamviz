@@ -13,7 +13,7 @@ const BASE =
   "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45";
 
 const SHAPES = {
-  default: "rounded-xl",
+  default: "rounded-none",
   pill: "rounded-full",
 } as const;
 
@@ -29,12 +29,9 @@ const VARIANTS: Record<ButtonVariant, string> = {
    * ถ้าใส่ทุกปุ่มจะไม่เหลือปุ่มไหนเด่นเลย ซึ่งตรงข้ามกับที่มันควรทำ
    */
   primary:
-    "sheen bg-gradient-to-r from-accent-strong to-accent text-accent-ink " +
-    "shadow-[0_8px_28px_-8px_var(--color-accent)] hover:brightness-110 hover:-translate-y-0.5 " +
-    "hover:shadow-[0_12px_36px_-8px_var(--color-accent)]",
-  secondary:
-    "glass text-ink hover:border-glass-line-strong hover:-translate-y-0.5",
-  ghost: "text-ink-muted hover:bg-glass hover:text-ink",
+    "bg-accent text-accent-ink hover:bg-accent-soft hover:-translate-y-0.5",
+  secondary: "bg-surface-raised text-ink hover:bg-line hover:-translate-y-0.5",
+  ghost: "text-ink-muted hover:bg-surface-raised hover:text-ink",
   danger: "text-alert hover:bg-alert/12",
 };
 

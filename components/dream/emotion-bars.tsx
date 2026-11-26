@@ -50,7 +50,7 @@ export function EmotionBars({ emotions }: { emotions: Emotion[] }) {
               aria-label={`ความเข้มของอารมณ์${emotion.name}`}
             >
               <motion.div
-                className="from-aurora-2 via-accent to-aurora-3 h-full rounded-full bg-gradient-to-r"
+                className="bg-accent h-full"
                 initial={reduced ? false : { width: 0 }}
                 animate={{ width: `${percent}%` }}
                 transition={{

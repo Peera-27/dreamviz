@@ -1,4 +1,5 @@
 import type { BadgeTone } from "@/components/ui/badge";
+import type { JournalIconName } from "@/components/dream/journal-icon";
 import type { Mood } from "@/lib/schemas/dream";
 
 /**
@@ -10,11 +11,14 @@ import type { Mood } from "@/lib/schemas/dream";
  * tone ไม่ได้แปลว่า "อารมณ์นี้ดีหรือแย่" แต่แปลว่าควรใช้สีกลุ่มไหนสื่อ
  * เศร้าจึงเป็น caution ไม่ใช่ alert — alert สงวนไว้ให้สัญญาณที่ต้องรีบดู
  */
-export const MOOD_META: Record<Mood, { icon: string; tone: BadgeTone }> = {
-  calm: { icon: "🌊", tone: "calm" },
-  joyful: { icon: "✨", tone: "calm" },
-  confused: { icon: "🌀", tone: "caution" },
-  sad: { icon: "🌧️", tone: "caution" },
-  anxious: { icon: "🌪️", tone: "caution" },
-  fearful: { icon: "🕯️", tone: "alert" },
+export const MOOD_META: Record<
+  Mood,
+  { icon: JournalIconName; tone: BadgeTone }
+> = {
+  calm: { icon: "wave", tone: "calm" },
+  joyful: { icon: "spark", tone: "calm" },
+  confused: { icon: "swirl", tone: "caution" },
+  sad: { icon: "rain", tone: "caution" },
+  anxious: { icon: "wind", tone: "caution" },
+  fearful: { icon: "flame", tone: "alert" },
 };

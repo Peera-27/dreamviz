@@ -16,7 +16,6 @@ export function AnalysisResult({ analysis, actions }: AnalysisResultProps) {
     <article className="dream-reading">
       <header className="dream-reading-header">
         <div>
-          <p className="journal-eyebrow">A REFLECTION OF YOUR DREAM</p>
           <h2>อ่านเรื่องราวข้างในใจ</h2>
           {mood && (
             <Badge tone={MOOD_META[mood].tone}>

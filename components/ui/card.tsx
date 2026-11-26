@@ -37,8 +37,7 @@ const PADDINGS: Record<CardPadding, string> = {
  * การผูก motion component ให้ทุกใบเป็นการจ่ายค่า JavaScript ให้กับสิ่งที่ CSS ทำได้ฟรี
  */
 const INTERACTIVE =
-  "transition-[transform,border-color,box-shadow] duration-300 " +
-  "hover:-translate-y-1 hover:border-glass-line-strong hover:shadow-[0_18px_50px_-24px_var(--color-accent)]";
+  "transition-transform duration-300 hover:-translate-y-1";
 
 export interface CardProps extends HTMLAttributes<HTMLDivElement> {
   tone?: CardTone;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
-import { Eyebrow } from "@/components/ui/ornament";
+import Image from "next/image";
+import { ClosingCall } from "@/components/layout/closing-call";
+import { PageHero } from "@/components/layout/page-hero";
 import { Reveal } from "@/components/ui/reveal";
 
 export const metadata: Metadata = {
@@ -21,72 +22,123 @@ const AUTHORS = [
   },
 ];
 
-/** ตัวอักษรแรกของชื่อจริง ใช้แทนรูปโปรไฟล์ที่ไม่มี */
-function initial(fullName: string): string {
-  // ชื่อไทยขึ้นต้นด้วยคำนำหน้า ("นาย") ซึ่งซ้ำกันทุกคนจนแยกไม่ออก จึงข้ามไปเอาคำถัดไป
-  const parts = fullName.trim().split(/\s+/);
-  const given = parts.length > 1 ? parts[1] : parts[0];
-  return given.slice(0, 1);
-}
-
 export default function ContactPage() {
   return (
-    <main className="information-page mx-auto w-full max-w-5xl px-4 py-24 sm:px-6 sm:py-32">
-      <header className="text-center">
-        <Eyebrow>Team</Eyebrow>
-        <h1 className="text-aurora mt-7 text-4xl sm:text-5xl">ผู้จัดทำ</h1>
-        <p className="text-ink-muted mt-4">
-          โครงการ DreamViz AI · จัดทำเพื่อการศึกษา
-        </p>
-      </header>
+    <main className="lux-home">
+      <PageHero
+        title="ผู้จัดทำ"
+        lead="นักศึกษาสองคนที่ทำ DreamViz AI เป็นงานประกอบการเรียน"
+        aside={
+          <>
+            ติดต่อได้ทางอีเมล
+            <br />
+            ของแต่ละคนด้านล่าง
+          </>
+        }
+        video="/moon-clouds.mp4"
+        image="/moon-clouds-poster.jpg"
+        position="62% 45%"
+      />
 
-      <div className="mt-16 grid gap-5 md:grid-cols-2">
-        {AUTHORS.map((author, index) => (
-          <Reveal key={author.studentId} delay={index * 0.1}>
-            <Card interactive className="h-full text-center">
-              <div
-                aria-hidden
-                className="from-aurora-1 via-accent to-aurora-3 text-accent-ink mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-gradient-to-br text-2xl font-bold shadow-lg"
-              >
-                {initial(author.name)}
-              </div>
+      <section className="lux-team" aria-labelledby="team-title">
+        <Reveal className="lux-team-head">
+          <h2 id="team-title">
+            สองคน
+            <br />
+            หนึ่งโครงการ
+          </h2>
+        </Reveal>
+        <Reveal delay={0.1} className="lux-team-plate lux-figure">
+          <figure>
+            <div className="lux-crop-wide">
+              <Image
+                src="/archive/redon-ange.jpg"
+                alt="ภาพพิมพ์หินรูปคนมีปีกสีดำ มองตรงมาด้วยสีหน้านิ่ง"
+                width={1920}
+                height={2278}
+                sizes="(max-width: 1023px) 100vw, 36vw"
+              />
+            </div>
+            <figcaption>L’ange perdu, Odilon Redon, 1886</figcaption>
+          </figure>
+        </Reveal>
+        <div className="lux-team-list">
+          {AUTHORS.map((author, i) => (
+            <Reveal key={author.studentId} delay={i * 0.1}>
+              <article className="lux-person">
+                <h3>{author.name}</h3>
+                <dl>
+                  <div>
+                    <dt>รหัสนักศึกษา</dt>
+                    <dd>{author.studentId}</dd>
+                  </div>
+                  <div>
+                    <dt>อีเมล</dt>
+                    <dd>
+                      <a href={`mailto:${author.email}`}>{author.email}</a>
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </section>
 
-              <h2 className="text-ink mt-6 text-xl">{author.name}</h2>
-
-              <dl className="mt-5 space-y-3 text-sm">
-                <div>
-                  <dt className="text-ink-subtle text-sm">รหัสนักศึกษา</dt>
-                  <dd className="text-ink-muted mt-1 font-medium tabular-nums">
-                    {author.studentId}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-ink-subtle text-sm">อีเมล</dt>
-                  <dd className="mt-1">
-                    <a
-                      href={`mailto:${author.email}`}
-                      className="text-accent-soft hover:text-ink break-all underline underline-offset-4 transition-colors"
-                    >
-                      {author.email}
-                    </a>
-                  </dd>
-                </div>
-              </dl>
-            </Card>
+      <section className="lux-course" aria-labelledby="course-title">
+        <div className="lux-course-text">
+          <Reveal>
+            <h2 id="course-title">งานประกอบการเรียน</h2>
           </Reveal>
-        ))}
-      </div>
+          <Reveal delay={0.08}>
+            <p>
+              จัดทำในรายวิชาการใช้เทคโนโลยีดิจิทัลในชีวิตประจำวัน
+              เว็บไซต์นี้ไม่ได้ให้บริการทางการแพทย์
+              และผลวิเคราะห์ใช้แทนคำแนะนำของผู้เชี่ยวชาญไม่ได้
+            </p>
+          </Reveal>
+        </div>
+        <Reveal delay={0.1} className="lux-course-plate lux-figure">
+          <figure>
+            <div className="lux-crop-wide">
+              <Image
+                src="/archive/redon-light.webp"
+                alt="ภาพพิมพ์หินใบหน้ายักษ์ครุ่นคิดอยู่ในกรอบหน้าต่าง มีคนสองคนยืนมองจากข้างล่าง"
+                width={1024}
+                height={1459}
+                sizes="(max-width: 1023px) 100vw, 36vw"
+              />
+            </div>
+            <figcaption>Light, Odilon Redon, 1893</figcaption>
+          </figure>
+        </Reveal>
+        <Reveal className="lux-course-band lux-figure">
+          <figure>
+            <div className="lux-crop-band">
+              <Image
+                src="/archive/closed-eyes.jpg"
+                alt="ภาพพิมพ์หินใบหน้าหญิงหลับตา"
+                width={1889}
+                height={2250}
+                sizes="100vw"
+              />
+            </div>
+            <figcaption>Closed Eyes, Odilon Redon, 1890</figcaption>
+          </figure>
+        </Reveal>
+      </section>
 
-      <Reveal delay={0.2}>
-        <Card className="mt-8 text-center">
-          <p className="text-ink-muted text-sm leading-relaxed">
-            รายวิชาการใช้เทคโนโลยีดิจิทัลในชีวิตประจำวัน
-          </p>
-          <p className="text-ink-subtle mt-2 text-sm leading-relaxed">
-            เว็บไซต์นี้เป็นงานประกอบการเรียน ไม่ได้ให้บริการทางการแพทย์
-          </p>
-        </Card>
-      </Reveal>
+      <ClosingCall
+        title={
+          <>
+            เมื่อคืนนี้
+            <br />
+            คุณฝันถึงอะไร
+          </>
+        }
+      >
+        เขียนไว้ก่อนที่มันจะจางไป ไม่ต้องสมัคร และไม่ต้องรู้ว่ามันแปลว่าอะไร
+      </ClosingCall>
     </main>
   );
 }

@@ -1,3 +1,5 @@
+import { JournalIcon } from "@/components/dream/journal-icon";
+
 /**
  * ขึ้นเมื่อ needsSupportPrompt() เป็นจริง — บันทึกสามครั้งล่าสุดเครียด 8 ขึ้นไปทั้งหมด
  *
@@ -11,10 +13,11 @@ export function SupportNotice() {
   return (
     <aside
       role="note"
-      className="border-accent/40 bg-accent/8 rounded-card border p-5"
+      className="bg-accent/10 p-6"
     >
       <h2 className="text-ink flex items-center gap-2 text-sm font-semibold">
-        <span aria-hidden>🤍</span> ช่วงนี้ดูหนักอยู่นะ
+        <JournalIcon name="heart" className="text-accent h-4 w-4" />{" "}
+        ช่วงนี้ดูหนักอยู่นะ
       </h2>
       <p className="text-ink-muted mt-2 text-[0.95rem] leading-loose">
         บันทึกสามครั้งล่าสุดของคุณอยู่ในระดับความเครียดสูงติดกัน
@@ -23,9 +26,10 @@ export function SupportNotice() {
       </p>
       <a
         href="tel:1323"
-        className="border-accent/40 bg-accent/12 text-ink hover:bg-accent/20 mt-4 inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition-colors"
+        className="bg-accent text-accent-ink hover:bg-accent-soft mt-4 inline-flex min-h-11 items-center gap-2 px-4 py-2 text-[0.9375rem] font-medium transition-colors"
       >
-        <span aria-hidden>📞</span> สายด่วนสุขภาพจิต 1323 · ฟรี 24 ชม.
+        <JournalIcon name="phone" className="h-4 w-4" /> สายด่วนสุขภาพจิต 1323 ·
+        ฟรี 24 ชม.
       </a>
     </aside>
   );

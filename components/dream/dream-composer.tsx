@@ -47,7 +47,6 @@ export function DreamComposer({
           <JournalIcon name="pen" />
           บันทึกหน้าใหม่
         </span>
-        <span>YOUR DREAM, YOUR WORDS</span>
       </div>
       <div className="journal-paper-body">
         <label htmlFor={inputId}>เมื่อคืนนี้ คุณฝันถึงอะไร?</label>
